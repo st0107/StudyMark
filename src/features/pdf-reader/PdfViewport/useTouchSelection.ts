@@ -48,11 +48,18 @@ export function useTouchSelection({
   const cancelGestureRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    if (selection === undefined || selection?.source === "touch") return;
+    if (selection === undefined) return;
+    if (
+      selection?.source === "touch" &&
+      selection.anchor.pageNumber === pageNumber
+    )
+      return;
     rangeRef.current = null;
+    if (selection?.anchor.pageNumber !== pageNumber)
+      nativeOwnedRef.current = false;
     setTouchSelection(null);
     cancelGestureRef.current();
-  }, [selection]);
+  }, [selection, pageNumber]);
 
   useEffect(() => {
     const page = pageRef.current;
@@ -80,7 +87,10 @@ export function useTouchSelection({
       latest.current.onSelection(next);
     };
     const clear = () => {
-      if (rangeRef.current || nativeOwnedRef.current)
+      const current = latest.current.selection;
+      const ownsSelection =
+        current === undefined || current?.anchor.pageNumber === pageNumber;
+      if (ownsSelection && (rangeRef.current || nativeOwnedRef.current))
         latest.current.onSelection(null);
       rangeRef.current = null;
       nativeOwnedRef.current = false;
@@ -239,7 +249,27 @@ export function useTouchSelection({
         !document.activeElement?.closest(".selection-toolbar")
       ) {
         nativeOwnedRef.current = false;
-        latest.current.onSelection(null);
+        const native = window.getSelection();
+        const pageForNode = (node: Node | null | undefined) =>
+          (node instanceof Element ? node : node?.parentElement)?.closest(
+            ".pdf-page",
+          );
+        const anchorPage = pageForNode(native?.anchorNode);
+        const focusPage = pageForNode(native?.focusNode);
+        // Multiple nearby pages observe the same native event. The previous
+        // page must not overwrite the next page's selection with a queued null.
+        const movedToAnotherPage =
+          native &&
+          !native.isCollapsed &&
+          anchorPage &&
+          anchorPage !== page &&
+          anchorPage === focusPage;
+        const current = latest.current.selection;
+        if (
+          !movedToAnotherPage &&
+          (current === undefined || current?.anchor.pageNumber === pageNumber)
+        )
+          latest.current.onSelection(null);
       }
     };
     const keyDown = (event: KeyboardEvent) => {
@@ -296,5 +326,7 @@ export function useTouchSelection({
     };
   }, [pageRef, pageNumber, contentVersion, loading, layoutKey]);
 
-  return touchSelection;
+  return selection === undefined || selection?.anchor.pageNumber === pageNumber
+    ? touchSelection
+    : null;
 }

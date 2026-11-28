@@ -1,11 +1,10 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { pdfjs } from "../pdfEngine";
-import { PdfViewport } from "./index";
+import { describe, expect, it, vi } from "vitest";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import { PdfPageView } from "./PdfPageView";
 
 vi.mock("../pdfEngine", () => ({
   pdfjs: {
-    getDocument: vi.fn(),
     TextLayer: class {
       async render() {}
       cancel() {}
@@ -13,17 +12,8 @@ vi.mock("../pdfEngine", () => ({
   },
 }));
 
-afterEach(() => vi.unstubAllGlobals());
-
 describe("PDF rendering cancellation", () => {
   it("handles a cancelled canvas immediately while its text request is pending", async () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
     let rejectCanvas: (reason: Error) => void = () => {};
     let resolveText: (content: { items: { str: string }[] }) => void = () => {};
     const firstCanvas = new Promise<void>((_resolve, reject) => {
@@ -53,36 +43,34 @@ describe("PDF rendering cancellation", () => {
           ? firstText
           : Promise.resolve({ items: [{ str: "Second page" }] }),
     }));
-    vi.mocked(pdfjs.getDocument).mockReturnValue({
-      promise: Promise.resolve({ numPages: 2, getPage }),
-      destroy: vi.fn().mockResolvedValue(undefined),
-    } as unknown as ReturnType<typeof pdfjs.getDocument>);
-    const blob = new Blob();
-    Object.defineProperty(blob, "arrayBuffer", {
-      value: async () => new ArrayBuffer(0),
-    });
+    const pdf = { numPages: 2, getPage } as unknown as PDFDocumentProxy;
     const props = {
-      blob,
+      pdf,
       pageNumber: 1,
+      width: 600,
       zoom: 1,
       contentVersion: 1,
       annotations: [],
-      onPageCount: vi.fn(),
+      onSize: vi.fn(),
+      onReady: vi.fn(),
       onSelection: vi.fn(),
     };
-    const { rerender } = render(<PdfViewport {...props} />);
+    const { rerender } = render(<PdfPageView {...props} />);
     await waitFor(() => expect(getPage).toHaveBeenCalledWith(1));
-    rerender(<PdfViewport {...props} pageNumber={2} />);
+    rerender(<PdfPageView {...props} pageNumber={2} />);
     await waitFor(() =>
       expect(screen.queryByRole("status")).not.toBeInTheDocument(),
     );
     expect(cancel).toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("PDF page 2")).toBeInTheDocument();
+    expect(props.onSize).toHaveBeenCalledWith(2, { width: 600, height: 800 });
+    expect(props.onReady).toHaveBeenCalledWith(2);
     // Settle the abandoned text request after the second page has rendered.
     await act(async () => {
       resolveText({ items: [{ str: "First page" }] });
     });
     expect(screen.getByLabelText("PDF page 2")).toBeInTheDocument();
+    expect(props.onReady).not.toHaveBeenCalledWith(1);
   });
 });

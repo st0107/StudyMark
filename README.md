@@ -37,7 +37,7 @@ Use the sign-in screen's account buttons, or sign in with:
 | Sam, student | `sam@studymark.app` | `StudyMark123!` |
 | Jamie, administrator | `admin@studymark.app` | `StudyMark123!` |
 
-1. Open Java Collections. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
+1. Open Java Collections. Scroll down or swipe up to continue through its pages; the page counter and saved reading position follow your scroll. The arrows and page-number field still jump directly to a page. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
 2. Edit the highlight in the sidebar, change its color, and add a note. Navigate from its page link, zoom, and refresh.
 3. Visit My highlights to search, filter, edit, and export your notes as Markdown.
 4. Upload a PDF in My PDFs, then rename or delete it through its actions menu.
@@ -82,7 +82,7 @@ TanStack Query handles asynchronous server state. A small auth context holds the
 
 The default mock transport applies account ownership and publication rules and commits metadata and uploaded blobs together in IndexedDB. Concurrent annotation updates use `rowVersion`. No note content is logged. Authenticated reads and mutations check for an account change while asynchronous work is pending.
 
-PDF.js **5.4.624** is pinned with its matching worker and assets, compatible with this project's Node 20 runtime. The reader renders one page at a time and is loaded separately from the library. Canvas, selectable text, geometry capture, annotation storage, and overlays are separate concerns. Anchors use one-based page numbers and normalized rectangles relative to the PDF's intrinsic cropped/rotated viewport. Multi-line highlights contain several rectangles. Document bytes are immutable for a content version.
+PDF.js **5.4.624** is pinned with its matching worker and assets, compatible with this project's Node 20 runtime. The reader provides continuous vertical scrolling, with lightweight placeholders for distant pages and canvases/text layers mounted only near the viewport (plus any selected page). Measured page sizes preserve the reading position through zoom, resize, and mixed-size documents. Canvas, selectable text, geometry capture, annotation storage, and overlays are separate concerns. Anchors use one-based page numbers and normalized rectangles relative to the PDF's intrinsic cropped/rotated viewport. Multi-line highlights contain several rectangles. Document bytes are immutable for a content version.
 
 ## Validation
 

@@ -1,0 +1,116 @@
+.pwa-header-install,
+.pwa-settings .btn,
+.pwa-update-notice .btn {
+  min-height: 44px;
+}
+.pwa-header-install {
+  gap: 7px;
+  padding: 8px 13px;
+}
+.pwa-offline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #7b6540;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pwa-settings h2 {
+  margin-bottom: 12px;
+}
+.pwa-settings h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pwa-settings .pwa-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #176b58;
+}
+.pwa-offline-info,
+.pwa-settings-update {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.pwa-settings .pwa-error,
+.pwa-update-notice .pwa-error {
+  color: #a4473b;
+}
+.pwa-update-notice {
+  position: fixed;
+  z-index: 40;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #d6e2d8;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #263e3424;
+}
+.pwa-update-notice h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.pwa-update-notice p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.pwa-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pwa-update-actions .pwa-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .pwa-header-install {
+    padding: 8px 10px;
+  }
+  .pwa-header-install span {
+    display: none;
+  }
+  .pwa-offline-badge {
+    font-size: 11px;
+  }
+  .pwa-update-notice {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pwa-header-install {
+    min-width: 44px;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) {
+    gap: 10px;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) .demo-badge {
+    display: none;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) .header-right {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) .breadcrumb {
+    min-width: 0;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) .breadcrumb strong {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .app-header:has(.pwa-header-install, .pwa-offline-badge) .menu-toggle {
+    flex-shrink: 0;
+  }
+}

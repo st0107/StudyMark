@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:pwa": "npm run build && playwright test --config playwright.pwa.config.ts",
+    "icons": "node scripts/generate-pwa-icons.mjs",
     "fixtures": "node scripts/generate-samples.mjs",
     "postinstall": "node scripts/sync-pdf-assets.mjs"
   },
@@ -43,6 +45,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.2",
     "vite": "6.4.5",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^3.2.4"
   }
 }

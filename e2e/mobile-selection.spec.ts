@@ -17,12 +17,12 @@ async function openReader(page: Page) {
     page.getByRole("heading", { name: "Shared library", exact: true }),
   ).toBeVisible();
   await page.goto("/reader/java-collections?page=1");
-  await expect(page.locator(".pdf-page")).not.toHaveClass(/is-loading/);
-  await expect(page.locator(".textLayer span").first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .textLayer span').first()).toBeVisible();
 }
 
 async function wordPoint(page: Page, word: string): Promise<Point> {
-  return page.locator(".textLayer").evaluate((layer, target) => {
+  return page.locator('.pdf-page-slot[data-current="true"] .textLayer').evaluate((layer, target) => {
     const pattern = new RegExp(`\\b${target}\\b`);
     const span = [...layer.querySelectorAll("span")].find((item) =>
       pattern.test(item.textContent ?? ""),
@@ -128,7 +128,7 @@ test("touch word selection opens app actions, lookups and a persistent highlight
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
   expect(
     await page
-      .locator(".textLayer")
+      .locator('.pdf-page-slot[data-current="true"] .textLayer')
       .evaluate((element) => getComputedStyle(element).userSelect),
   ).toBe("none");
 
@@ -173,9 +173,9 @@ test("touch word selection opens app actions, lookups and a persistent highlight
     .tap();
   await expect(toolbar).not.toBeVisible();
   await expect(page.locator(".pdf-touch-selection")).toHaveCount(0);
-  await expect(page.locator(".pdf-highlight")).toHaveCount(1);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight')).toHaveCount(1);
   await page.reload();
-  await expect(page.locator(".pdf-highlight")).toHaveCount(1);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -241,7 +241,7 @@ test("touch handles extend a passage, preserve failed highlights and attach note
     .getByRole("button", { name: "Highlight yellow", exact: true })
     .tap();
   await expect(toolbar).not.toBeVisible();
-  expect(await page.locator(".pdf-highlight").count()).toBeGreaterThan(1);
+  expect(await page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').count()).toBeGreaterThan(1);
 
   await longPress(page, session, await wordPoint(page, "a"));
   await expect(toolbar.locator(".selection-preview")).toHaveText("a");
@@ -287,7 +287,7 @@ test("quick swipes scroll, and dismissing or navigating clears touch selection",
   await page.getByRole("button", { name: "Zoom in", exact: true }).tap();
   await page.getByRole("button", { name: "Zoom in", exact: true }).tap();
   await page.getByRole("button", { name: "Zoom in", exact: true }).tap();
-  await expect(page.locator(".pdf-page")).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   const viewport = page.locator(".pdf-viewport");
   const bounds = (await viewport.boundingBox())!;
   await drag(
@@ -303,7 +303,7 @@ test("quick swipes scroll, and dismissing or navigating clears touch selection",
     page.getByRole("toolbar", { name: "Selected text actions" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "200%", exact: true }).tap();
-  await expect(page.locator(".pdf-page")).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   await viewport.evaluate((element) => {
     element.scrollTop = 0;
   });
@@ -368,18 +368,18 @@ test("holding then dragging selects a passage, with actions fitting narrow and l
       .getByRole("button", { name: "Dismiss selection", exact: true })
       .tap();
     const previousWidth = await page
-      .locator(".pdf-page")
+      .locator('.pdf-page-slot[data-current="true"] .pdf-page')
       .evaluate((element) => element.clientWidth);
     await page.setViewportSize(viewport);
     // ResizeObserver updates the text layer asynchronously; wait for the new page size.
     await expect
       .poll(() =>
-        page.locator(".pdf-page").evaluate((element) => element.clientWidth),
+        page.locator('.pdf-page-slot[data-current="true"] .pdf-page').evaluate((element) => element.clientWidth),
       )
       .not.toBe(previousWidth);
-    await expect(page.locator(".pdf-page")).not.toHaveClass(/is-loading/);
+    await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
     await page
-      .locator(".textLayer span")
+      .locator('.pdf-page-slot[data-current="true"] .textLayer span')
       .filter({ hasText: "A collection groups" })
       .scrollIntoViewIfNeeded();
     await longPress(page, session, await wordPoint(page, "collection"));

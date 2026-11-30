@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+﻿import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { FileWarning, LoaderCircle } from "lucide-react";
 import { pdfjs } from "../pdfEngine";
 import type { PdfSelection } from "../pdfAnchorAdapter";
-import { useTouchSelection } from "./useTouchSelection";
-import { AnnotationLayer } from "../AnnotationLayer";
 import type { Annotation } from "../../../shared/types";
+import { PdfPageView } from "./PdfPageView";
+import {
+  layoutPages,
+  mostVisiblePage,
+  pageAtOffset,
+  PAGE_GAP,
+  type PageLayout,
+  type PageSize,
+} from "./pageLayout";
 import "pdfjs-dist/web/pdf_viewer.css";
 
 interface Props {
@@ -15,7 +29,9 @@ interface Props {
   contentVersion: number;
   annotations: Annotation[];
   activeId?: string;
+  navigationKey?: number;
   onPageCount: (count: number) => void;
+  onVisiblePageChange?: (page: number) => void;
   onSelection: (selection: PdfSelection | null) => void;
   selection?: PdfSelection | null;
 }
@@ -27,47 +43,132 @@ export function PdfViewport({
   contentVersion,
   annotations,
   activeId,
+  navigationKey = 0,
   onPageCount,
+  onVisiblePageChange,
   onSelection,
   selection,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
-  const [width, setWidth] = useState(650);
-  const [dimensions, setDimensions] = useState({ width: 650, height: 850 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [hasText, setHasText] = useState(true);
-  const [retry, setRetry] = useState(0);
-  const touchSelection = useTouchSelection({
-    pageRef,
-    pageNumber,
-    contentVersion,
-    loading,
-    layoutKey: `${zoom}:${width}:${retry}`,
-    selection,
-    onSelection,
+  const [fallback, setFallback] = useState<PageSize>({
+    width: 612,
+    height: 792,
   });
+  const [sizes, setSizes] = useState<Record<number, PageSize>>({});
+  const [width, setWidth] = useState(650);
+  const [view, setView] = useState({ top: 0, height: 800, padding: 27 });
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const pages = useMemo(
+    () => layoutPages(pdf?.numPages ?? 0, sizes, fallback, width, zoom),
+    [pdf, sizes, fallback, width, zoom],
+  );
+  const layoutRef = useRef<PageLayout[]>([]);
+  const scrollPosition = useRef({ top: 0, left: 0, padding: 27 });
+  const reportedPage = useRef(pageNumber);
+  const expectedScroll = useRef<number | null>(null);
+  const initialized = useRef(false);
+  const lastNavigation = useRef({ key: navigationKey, activeId });
+  const pendingJump = useRef<{ page: number; annotationId?: string } | null>(
+    null,
+  );
+  const latest = useRef({
+    selection,
+    onVisiblePageChange,
+    onSelection,
+    annotations,
+    contentVersion,
+    pages,
+  });
+  latest.current = {
+    selection,
+    onVisiblePageChange,
+    onSelection,
+    annotations,
+    contentVersion,
+    pages,
+  };
+  const frame = useRef<number | undefined>(undefined);
+
+  const measure = useCallback(() => {
+    const host = hostRef.current;
+    const layout = latest.current.pages;
+    if (!host) return;
+    const padding = parseFloat(getComputedStyle(host).paddingTop) || 0;
+    scrollPosition.current = { top: host.scrollTop, left: host.scrollLeft, padding };
+    setView({ top: host.scrollTop, height: host.clientHeight, padding });
+    if (!initialized.current || !layout.length) return;
+    if (pendingJump.current) {
+      if (expectedScroll.current === null || Math.abs(host.scrollTop - expectedScroll.current) < 2) return;
+      pendingJump.current = null;
+    }
+    // Programmatic jumps and geometry corrections must not trigger another jump.
+    if (
+      expectedScroll.current !== null &&
+      Math.abs(host.scrollTop - expectedScroll.current) < 2
+    )
+      return;
+    expectedScroll.current = null;
+    const next =
+      host.scrollTop > 0 &&
+      host.scrollTop + host.clientHeight >= host.scrollHeight - 2
+        ? layout.length
+        : mostVisiblePage(
+            layout,
+            host.scrollTop - padding,
+            host.clientHeight,
+            reportedPage.current,
+          );
+    if (next !== reportedPage.current) {
+      reportedPage.current = next;
+      latest.current.onVisiblePageChange?.(next);
+    }
+  }, []);
+
+  const scheduleMeasure = useCallback(() => {
+    if (frame.current !== undefined) return;
+    frame.current = window.requestAnimationFrame(() => {
+      frame.current = undefined;
+      measure();
+    });
+  }, [measure]);
+
+  const handleScroll = useCallback(() => {
+    const host = hostRef.current;
+    if (host) {
+      scrollPosition.current = {
+        ...scrollPosition.current,
+        top: host.scrollTop,
+        left: host.scrollLeft,
+      };
+    }
+    scheduleMeasure();
+  }, [scheduleMeasure]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(Math.max(240, entry.contentRect.width - 48)),
-    );
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, entry.contentRect.width));
+      scheduleMeasure();
+    });
     observer.observe(host);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame.current ?? 0);
+      frame.current = undefined;
+    };
+  }, [scheduleMeasure]);
 
   useEffect(() => {
     let disposed = false;
     let task: ReturnType<typeof pdfjs.getDocument> | undefined;
     setPdf(null);
-    setLoading(true);
     setError("");
+    setSizes({});
+    initialized.current = false;
+    layoutRef.current = [];
     void blob
       .arrayBuffer()
       .then(async (data) => {
@@ -77,27 +178,28 @@ export function PdfViewport({
           isEvalSupported: false,
         });
         task.onPassword = () => {
+          if (disposed) return;
           setError(
             "This PDF is password-protected. Upload an unprotected copy.",
           );
-          setLoading(false);
           void task?.destroy();
         };
         const document = await task.promise;
-        if (!disposed) {
-          setPdf(document);
-          onPageCount(document.numPages);
-        }
+        const first = await document.getPage(1);
+        const base = first.getViewport({ scale: 1 });
+        if (disposed) return;
+        setFallback({ width: base.width, height: base.height });
+        setSizes({ 1: { width: base.width, height: base.height } });
+        setPdf(document);
+        onPageCount(document.numPages);
       })
       .catch((reason: unknown) => {
-        if (!disposed) {
+        if (!disposed)
           setError(
             reason instanceof Error
               ? reason.message
               : "This PDF could not be opened.",
           );
-          setLoading(false);
-        }
       });
     return () => {
       disposed = true;
@@ -105,104 +207,145 @@ export function PdfViewport({
     };
   }, [blob, onPageCount, retry]);
 
-  useEffect(() => {
-    if (!pdf || !canvasRef.current || !textRef.current) return;
-    let disposed = false;
-    let renderTask:
-      | ReturnType<Awaited<ReturnType<PDFDocumentProxy["getPage"]>>["render"]>
-      | undefined;
-    let textLayer: InstanceType<typeof pdfjs.TextLayer> | undefined;
-    const canvas = canvasRef.current;
-    const container = textRef.current;
-    setLoading(true);
-    setError("");
-    container.replaceChildren();
-    void pdf
-      .getPage(Math.min(pageNumber, pdf.numPages))
-      .then(async (page) => {
-        if (disposed) return;
-        const base = page.getViewport({ scale: 1 });
-        const scale = Math.min(width / base.width, 1.3) * zoom;
-        const viewport = page.getViewport({ scale });
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(viewport.width * ratio);
-        canvas.height = Math.floor(viewport.height * ratio);
-        canvas.style.width = `${viewport.width}px`;
-        canvas.style.height = `${viewport.height}px`;
-        container.style.setProperty("--scale-factor", String(scale));
-        container.style.setProperty("--total-scale-factor", String(scale));
-        setDimensions({ width: viewport.width, height: viewport.height });
-        renderTask = page.render({
-          canvas,
-          viewport,
-          transform: [ratio, 0, 0, ratio, 0, 0],
-        });
-        // Attach a rejection handler immediately: changing pages can cancel canvas
-        // rendering before the text-content request has finished.
-        await Promise.all([
-          renderTask.promise,
-          page.getTextContent().then(async (content) => {
-            if (disposed) return;
-            setHasText(
-              content.items.some(
-                (item) => "str" in item && item.str.trim().length > 0,
-              ),
-            );
-            textLayer = new pdfjs.TextLayer({
-              textContentSource: content,
-              container,
-              viewport,
-            });
-            await textLayer.render();
-          }),
-        ]);
-        if (!disposed) setLoading(false);
-      })
-      .catch((reason: unknown) => {
-        if (
-          !disposed &&
-          !(
-            reason instanceof Error &&
-            reason.name === "RenderingCancelledException"
-          )
-        ) {
-          renderTask?.cancel();
-          textLayer?.cancel();
-          setError("The page could not be rendered. Please retry.");
-          setLoading(false);
-        }
-      });
-    return () => {
-      disposed = true;
-      renderTask?.cancel();
-      textLayer?.cancel();
-    };
-  }, [pdf, pageNumber, zoom, width, retry]);
+  const updateSize = useCallback((page: number, size: PageSize) => {
+    setSizes((current) =>
+      current[page]?.width === size.width &&
+      current[page]?.height === size.height
+        ? current
+        : { ...current, [page]: size },
+    );
+  }, []);
 
-  useEffect(() => {
-    const firstRect = annotations.find(
-      (item) => item.id === activeId && item.pageNumber === pageNumber,
-    )?.anchor?.rects[0];
-    if (!loading && firstRect && hostRef.current) {
-      hostRef.current.scrollTo({
+  // Keep the same point on the same page through zoom/resize and measured sizes.
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    const previous = layoutRef.current;
+    if (host && initialized.current && previous.length && pages.length) {
+      const padding = parseFloat(getComputedStyle(host).paddingTop) || 0;
+      // Shrinking the slots can clamp the DOM scroll position before this
+      // effect runs. Map the saved position through the previous layout.
+      const position = scrollPosition.current;
+      const before =
+        previous[pageAtOffset(previous, Math.max(0, position.top - position.padding))];
+      const after = pages[before.pageNumber - 1];
+      const geometryChanged = after && (Math.abs(after.top - before.top) > 0.5 || Math.abs(after.height - before.height) > 0.5 || Math.abs(after.width - before.width) > 0.5);
+      if (geometryChanged && position.top > position.padding) {
+        const fraction =
+          (position.top - position.padding - before.top) / (before.height + PAGE_GAP);
+        host.scrollTo({
+          top: after.top + padding + fraction * (after.height + PAGE_GAP),
+          left: (position.left * after.width) / before.width,
+          behavior: "instant",
+        });
+      }
+      if (geometryChanged) expectedScroll.current = host.scrollTop;
+    }
+    layoutRef.current = pages;
+    measure();
+  }, [pages, measure]);
+
+  const jumpToPage = useCallback(
+    (page: number, annotationId?: string) => {
+      const host = hostRef.current;
+      const target = latest.current.pages[page - 1];
+      if (!host || !target) return;
+      const padding = parseFloat(getComputedStyle(host).paddingTop) || 0;
+      const rect = latest.current.annotations.find(
+        (item) =>
+          item.id === annotationId &&
+          item.pageNumber === page &&
+          item.anchor?.documentContentVersion === latest.current.contentVersion,
+      )?.anchor?.rects[0];
+      host.scrollTo({
         top: Math.max(
           0,
-          firstRect.y * dimensions.height - hostRef.current.clientHeight / 3,
+          target.top +
+            (rect
+              ? padding + rect.y * target.height - host.clientHeight / 3
+              : 0),
         ),
-        left: Math.max(
-          0,
-          firstRect.x * dimensions.width - hostRef.current.clientWidth / 3,
-        ),
+        left: rect
+          ? Math.max(0, rect.x * target.width - host.clientWidth / 3)
+          : 0,
+        behavior: "instant",
       });
-    }
-  }, [activeId, annotations, pageNumber, loading, dimensions]);
+      expectedScroll.current = host.scrollTop;
+      measure();
+    },
+    [measure],
+  );
 
+  useLayoutEffect(() => {
+    if (!pdf || !pages.length) return;
+    const external =
+      !initialized.current ||
+      pageNumber !== reportedPage.current ||
+      navigationKey !== lastNavigation.current.key ||
+      (Boolean(activeId) && activeId !== lastNavigation.current.activeId);
+    lastNavigation.current = { key: navigationKey, activeId };
+    if (!external) return;
+    const target = Math.min(pdf.numPages, Math.max(1, pageNumber));
+    reportedPage.current = target;
+    initialized.current = true;
+    pendingJump.current = { page: target, annotationId: activeId };
+    jumpToPage(target, activeId);
+  }, [pdf, pages.length, pageNumber, navigationKey, activeId, jumpToPage]);
+
+  const pageReady = useCallback(
+    (page: number) => {
+      const target = pendingJump.current;
+      if (target?.page === page) {
+        // A deep link can render before its annotation query finishes. Keep
+        // the jump pending until its target arrives, unless the user scrolls.
+        if (target.annotationId && !latest.current.annotations.some(
+          (item) => item.id === target.annotationId && item.pageNumber === page,
+        )) return;
+        jumpToPage(page, target.annotationId);
+        pendingJump.current = null;
+      }
+    },
+    [jumpToPage],
+  );
+
+  // A jump to an already rendered page needs no new render-completion callback.
+  useEffect(() => {
+    const target = pendingJump.current;
+    const surface = hostRef.current?.querySelector(
+      '.pdf-page-slot[data-page-number="' + target?.page + '"] .pdf-page',
+    );
+    if (target && surface && !surface.classList.contains("is-loading"))
+      pageReady(target.page);
+  }, [pageNumber, navigationKey, activeId, annotations, pageReady]);
+
+  const handleSelection = useCallback((next: PdfSelection | null, sourcePage: number) => {
+    // A virtualized page can unmount in the same commit that selects another.
+    // Its cleanup must not clear the newer page's selection.
+    if (!next && latest.current.selection !== undefined && latest.current.selection?.anchor.pageNumber !== sourcePage) return;
+    latest.current.selection = next;
+    if (next && next.anchor.pageNumber !== reportedPage.current) {
+      reportedPage.current = next.anchor.pageNumber;
+      latest.current.onVisiblePageChange?.(next.anchor.pageNumber);
+    }
+    latest.current.onSelection(next);
+  }, []);
+
+  const first = pageAtOffset(
+    pages,
+    Math.max(0, view.top - view.padding - view.height / 2),
+  );
+  const last = pageAtOffset(pages, view.top - view.padding + view.height * 1.5);
   return (
-    <div className="pdf-viewport" ref={hostRef}>
+    <div
+      className="pdf-viewport"
+      ref={hostRef}
+      onScroll={handleScroll}
+      tabIndex={0}
+      aria-label="Scrollable PDF document"
+    >
       {error ? (
         <div role="alert" className="reader-error">
           <FileWarning size={32} />
-          <h3>Unable to open this page</h3>
+          <h3>Unable to open this document</h3>
           <p>{error}</p>
           <button
             className="btn btn-primary"
@@ -211,78 +354,46 @@ export function PdfViewport({
             Retry
           </button>
         </div>
+      ) : !pdf ? (
+        <div className="pdf-loading" role="status">
+          <LoaderCircle className="spin" size={20} /> Opening document…
+        </div>
       ) : (
-        <>
-          {!hasText && !loading && (
-            <p className="reader-notice">
-              This page has no selectable text. You can still add a page note.
-            </p>
-          )}
-          {loading && (
-            <div className="pdf-loading" role="status">
-              <LoaderCircle className="spin" size={20} /> Rendering page…
-            </div>
-          )}
+        pages.map((page, index) => (
           <div
-            ref={pageRef}
-            className={`pdf-page ${loading ? "is-loading" : ""}`}
-            style={dimensions}
-            aria-label={`PDF page ${pageNumber}`}
-            tabIndex={0}
+            key={page.pageNumber}
+            className="pdf-page-slot"
+            data-page-number={page.pageNumber}
+            data-current={page.pageNumber === pageNumber}
+            style={{ height: page.height + PAGE_GAP }}
           >
-            <canvas ref={canvasRef} aria-hidden="true" />
-            <AnnotationLayer
-              annotations={annotations.filter(
-                (item) =>
-                  item.pageNumber === pageNumber &&
-                  item.anchor?.documentContentVersion === contentVersion,
-              )}
-              activeId={activeId}
-            />
-            <div className="textLayer" ref={textRef} />
-            {touchSelection && (
-              <div className="pdf-touch-selection">
-                {touchSelection.anchor.rects.map((rect, index) => (
-                  <span
-                    key={index}
-                    className="pdf-touch-selection-rect"
-                    aria-hidden="true"
-                    style={{
-                      left: `${rect.x * 100}%`,
-                      top: `${rect.y * 100}%`,
-                      width: `${rect.width * 100}%`,
-                      height: `${rect.height * 100}%`,
-                    }}
-                  />
-                ))}
-                {(["start", "end"] as const).map((end) => {
-                  const rect =
-                    end === "start"
-                      ? touchSelection.anchor.rects[0]
-                      : touchSelection.anchor.rects.at(-1)!;
-                  return (
-                    <button
-                      key={end}
-                      type="button"
-                      className={`pdf-selection-handle is-${end}`}
-                      data-selection-end={end}
-                      aria-label={`Adjust selection ${end}`}
-                      title="Drag to adjust, or use the arrow keys"
-                      style={{
-                        left: `${(rect.x + (end === "end" ? rect.width : 0)) * 100}%`,
-                        top: `${(rect.y + (end === "end" ? rect.height : 0)) * 100}%`,
-                      }}
-                    />
-                  );
-                })}
-              </div>
+            {(index >= first && index <= last) ||
+            selection?.anchor.pageNumber === page.pageNumber ? (
+              <PdfPageView
+                pdf={pdf}
+                pageNumber={page.pageNumber}
+                width={width}
+                zoom={zoom}
+                contentVersion={contentVersion}
+                annotations={annotations}
+                activeId={activeId}
+                selection={selection}
+                onSelection={(next) => handleSelection(next, page.pageNumber)}
+                onSize={updateSize}
+                onReady={pageReady}
+              />
+            ) : (
+              <div
+                className="pdf-page-placeholder"
+                style={{ width: page.width, height: page.height }}
+                aria-label={"PDF page " + page.pageNumber + " — scroll to load"}
+              />
             )}
+            <div className="pdf-page-caption">
+              Page {page.pageNumber} of {pdf.numPages}
+            </div>
           </div>
-          <div className="pdf-page-caption">
-            Page {pageNumber}
-            {pdf ? ` of ${pdf.numPages}` : ""}
-          </div>
-        </>
+        ))
       )}
     </div>
   );

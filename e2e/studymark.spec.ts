@@ -9,8 +9,8 @@ async function login(page: Page, account = 'Alex · Student') {
 }
 async function openPdf(page: Page, id = 'java-collections', number = 1) {
   await page.goto(`/reader/${id}?page=${number}`);
-  await expect(page.locator('.pdf-page')).not.toHaveClass(/is-loading/);
-  await expect(page.locator('.textLayer span').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .textLayer span').first()).toBeVisible();
 }
 async function expectReadingLayout(page: Page) {
   await expect(page.locator('.app-sidebar')).toHaveCount(0);
@@ -29,7 +29,7 @@ async function backToLibrary(page: Page, path = '/library') {
   await expect(page.locator('.app-sidebar')).toHaveCount(1);
 }
 async function selectParagraph(page: Page) {
-  await page.locator('.textLayer').evaluate(layer => {
+  await page.locator('.pdf-page-slot[data-current="true"] .textLayer').evaluate(layer => {
     const spans = [...layer.querySelectorAll('span')].filter(span => (span.textContent?.length ?? 0) > 40);
     const start = spans[0].firstChild!;
     const end = spans[1].firstChild!;
@@ -42,7 +42,7 @@ async function selectParagraph(page: Page) {
   await expect(page.getByRole('toolbar', { name: 'Selected text actions' })).toBeVisible();
 }
 async function geometry(page: Page) {
-  return page.locator('.pdf-page').evaluate(element => {
+  return page.locator('.pdf-page-slot[data-current="true"] .pdf-page').evaluate(element => {
     const bounds = element.getBoundingClientRect();
     return [...element.querySelectorAll('.pdf-highlight')].map(highlight => {
       const rect = highlight.getBoundingClientRect();
@@ -51,7 +51,7 @@ async function geometry(page: Page) {
   });
 }
 async function expectTextAlignment(page: Page) {
-  const drift = await page.locator('.pdf-page').evaluate(element => {
+  const drift = await page.locator('.pdf-page-slot[data-current="true"] .pdf-page').evaluate(element => {
     const span = [...element.querySelectorAll('.textLayer span')].find(span => (span.textContent?.length ?? 0) > 40)!;
     // Highlights follow selected glyph bounds. The span's line box has a different
     // ascent at larger font sizes, so measure the same text range used to select it.
@@ -72,7 +72,7 @@ test('multiline highlight, note CRUD, zoom/resize/reload persistence, and accoun
   await expectReadingLayout(page);
   await selectParagraph(page);
   await page.getByRole('button', { name: 'Highlight yellow', exact: true }).click();
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   const before = await geometry(page);
   expect(before.length).toBeGreaterThanOrEqual(2);
   const card = page.locator('.annotation-card').filter({ has: page.getByText('Highlight', { exact: true }) });
@@ -82,46 +82,46 @@ test('multiline highlight, note CRUD, zoom/resize/reload persistence, and accoun
   await expect(card.getByText('Review these collection tradeoffs.')).toBeVisible();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(page.locator('.pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   const zoomed = await geometry(page);
   before.forEach((rect, i) => rect.forEach((value, j) => expect(zoomed[i][j]).toBeCloseTo(value, 3)));
   await expectTextAlignment(page);
   await page.getByRole('button', { name: '150%', exact: true }).click();
   await page.getByRole('button', { name: 'Zoom out', exact: true }).click();
   await expect(page.getByRole('button', { name: '75%', exact: true })).toBeVisible();
-  await expect(page.locator('.pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   await expectTextAlignment(page);
   await page.getByRole('button', { name: '75%', exact: true }).click();
   await page.setViewportSize({ width: 1100, height: 900 });
-  await expect(page.locator('.pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   const resized = await geometry(page);
   before.forEach((rect, i) => rect.forEach((value, j) => expect(resized[i][j]).toBeCloseTo(value, 3)));
   await expectTextAlignment(page);
   await page.screenshot({ path: '.qa/reader-desktop.png', fullPage: true });
   await page.reload();
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   await expect(page.getByText('Review these collection tradeoffs.')).toBeVisible();
   await page.getByRole('button', { name: 'Next page', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Page number' })).toHaveValue('2');
   await card.getByRole('button', { name: 'Page 1', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'Page number' })).toHaveValue('1');
-  await expect(page.locator('.pdf-highlight.is-active').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight.is-active').first()).toBeVisible();
   await backToLibrary(page);
   await expect(page.locator('.app-sidebar')).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Sam · Student', exact: true }).click();
   await openPdf(page);
-  await expect(page.locator('.pdf-highlight')).toHaveCount(0);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight')).toHaveCount(0);
   await expect(page.locator('.annotation-card')).toHaveCount(0);
   await page.goto('/my-pdfs');
   await expect(page.getByText('Java Revision Notes', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Alex · Student', exact: true }).click();
   await openPdf(page);
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   await card.getByRole('button', { name: 'Delete annotation' }).click();
   await card.getByRole('button', { name: 'Delete', exact: true }).click();
-  await expect(page.locator('.pdf-highlight')).toHaveCount(0);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -135,12 +135,12 @@ test('upload, rename, note failure/retry, delete and mobile navigation', async (
   await dialog.getByRole('button', { name: 'Upload PDF', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await page.getByRole('link', { name: 'Rotation practice', exact: true }).click();
-  await expect(page.locator('.textLayer span').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .textLayer span').first()).toBeVisible();
   await selectParagraph(page);
   await page.getByRole('button', { name: 'Highlight blue', exact: true }).click();
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   await page.getByRole('button', { name: 'Add note', exact: true }).click();
   await page.getByRole('textbox', { name: 'Your note' }).fill('Remember the rotated example.');
   await page.getByRole('button', { name: 'Close notes sidebar', exact: true }).click();
@@ -202,7 +202,7 @@ test('admin publication and student route restrictions', async ({ page }) => {
 test('last-read page survives cached library navigation and reload', async ({ page }) => {
   await login(page);
   await page.getByRole('link', { name: 'Java Collections', exact: true }).click();
-  await expect(page.locator('.textLayer span').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .textLayer span').first()).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Page number' }).fill('7');
   await page.getByRole('spinbutton', { name: 'Page number' }).press('Enter');
   await expect.poll(() => page.evaluate(async () => {
@@ -277,7 +277,7 @@ test('admin uploads a shared draft and publishes it for both student accounts', 
     await page.getByRole('button', { name: account, exact: true }).click();
     await page.getByRole('link', { name: 'Shared library', exact: true }).click();
     await page.getByRole('link', { name: 'Shared geometry practice', exact: true }).click();
-    await expect(page.locator('.textLayer span').first()).toBeVisible();
+    await expect(page.locator('.pdf-page-slot[data-current="true"] .textLayer span').first()).toBeVisible();
     await expect(page.locator('.annotation-card')).toHaveCount(0);
     await backToLibrary(page);
   }
@@ -291,7 +291,7 @@ test('registration, form errors, mouse selection, and mobile reader', async ({ p
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page).toHaveURL(/\/library$/);
   await openPdf(page);
-  const bounds = await page.locator('.textLayer span').filter({ hasText: 'A collection groups' }).boundingBox();
+  const bounds = await page.locator('.pdf-page-slot[data-current="true"] .textLayer span').filter({ hasText: 'A collection groups' }).boundingBox();
   expect(bounds).not.toBeNull();
   await page.mouse.move(bounds!.x + 1, bounds!.y + bounds!.height / 2);
   await page.mouse.down();
@@ -299,10 +299,10 @@ test('registration, form errors, mouse selection, and mobile reader', async ({ p
   await page.mouse.up();
   await expect(page.getByRole('toolbar', { name: 'Selected text actions' })).toBeVisible();
   await page.getByRole('button', { name: 'Highlight green', exact: true }).click();
-  await expect(page.locator('.pdf-highlight').first()).toBeVisible();
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Close notes sidebar', exact: true }).click();
-  await expect(page.locator('.pdf-page')).not.toHaveClass(/is-loading/);
+  await expect(page.locator('.pdf-page-slot[data-current="true"] .pdf-page')).not.toHaveClass(/is-loading/);
   await expectReadingLayout(page);
   await page.screenshot({ path: '.qa/reader-mobile.png', fullPage: true, animations: 'disabled' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

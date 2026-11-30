@@ -27,17 +27,35 @@ Browser tests use installed Microsoft Edge on Windows. On Linux/macOS, first run
 npm run test:e2e
 ```
 
+## Install and use offline
+
+StudyMark can be installed from **Settings**, or from the Install button in the header when the browser offers installation. On iPhone/iPad, use Safari's Share menu and **Add to Home Screen**. The installed app opens in its own window with the StudyMark icon.
+
+PWA support is enabled in production builds, served over HTTPS (or localhost). Run `npm run build` followed by `npm run preview` to try it locally; the development server does not register a service worker. Open the app online first and wait for the offline-ready status in Settings.
+
+In the default local demo, uploaded PDFs, bundled study materials, highlights, notes, and reading progress work offline after setup. Viewer code, PDF fonts, character maps, and codecs are cached with the app. Saved work remains in account-specific browser storage; installation does not add cross-device synchronization. Google search and meaning lookups still need a connection, and optional web fonts fall back to system fonts offline. Clearing site storage removes saved work and offline resources.
+
+New versions show an **Update and reload** action. Save any open note before applying an update; **Later** leaves the current view open, and Settings keeps the update available. Update notices wait until you leave the PDF reader. Activating an update in another tab does not automatically reload a tab containing unfinished work.
+
+The service worker caches public application assets only. Private HTTP API responses are not cached, and HTTP backend mode still requires a connection for sessions, documents, and editing. Offline server synchronization is outside this change.
+
+```sh
+npm run test:pwa
+```
+
+This builds the app and tests installation metadata, offline reading/editing, uploads, account isolation, and cache boundaries against a production preview on port 4174. The ordinary browser suite continues to use the development server. App icons are committed in `public/icons`; regenerate them with `npm run icons` using the same browser setup as the browser tests. The implementation uses [Vite PWA's prompt strategy](https://vite-pwa-org.netlify.app/guide/prompt-for-update.html) and a [web app manifest](https://web.dev/learn/pwa/web-app-manifest).
+
 ## Try the demo
 
 Use the sign-in screen's account buttons, or sign in with:
 
-| Account | Email | Password |
-| --- | --- | --- |
-| Alex, student | `alex@studymark.app` | `StudyMark123!` |
-| Sam, student | `sam@studymark.app` | `StudyMark123!` |
+| Account              | Email                 | Password        |
+| -------------------- | --------------------- | --------------- |
+| Alex, student        | `alex@studymark.app`  | `StudyMark123!` |
+| Sam, student         | `sam@studymark.app`   | `StudyMark123!` |
 | Jamie, administrator | `admin@studymark.app` | `StudyMark123!` |
 
-1. Open Java Collections. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
+1. Open Java Collections. Scroll down or swipe up to continue through its pages; the page counter and saved reading position follow your scroll. The arrows and page-number field still jump directly to a page. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
 2. Edit the highlight in the sidebar, change its color, and add a note. Navigate from its page link, zoom, and refresh.
 3. Visit My highlights to search, filter, edit, and export your notes as Markdown.
 4. Upload a PDF in My PDFs, then rename or delete it through its actions menu.
@@ -82,7 +100,7 @@ TanStack Query handles asynchronous server state. A small auth context holds the
 
 The default mock transport applies account ownership and publication rules and commits metadata and uploaded blobs together in IndexedDB. Concurrent annotation updates use `rowVersion`. No note content is logged. Authenticated reads and mutations check for an account change while asynchronous work is pending.
 
-PDF.js **5.4.624** is pinned with its matching worker and assets, compatible with this project's Node 20 runtime. The reader renders one page at a time and is loaded separately from the library. Canvas, selectable text, geometry capture, annotation storage, and overlays are separate concerns. Anchors use one-based page numbers and normalized rectangles relative to the PDF's intrinsic cropped/rotated viewport. Multi-line highlights contain several rectangles. Document bytes are immutable for a content version.
+PDF.js **5.4.624** is pinned with its matching worker and assets, compatible with this project's Node 20 runtime. The reader provides continuous vertical scrolling, with lightweight placeholders for distant pages and canvases/text layers mounted only near the viewport (plus any selected page). Measured page sizes preserve the reading position through zoom, resize, and mixed-size documents. Canvas, selectable text, geometry capture, annotation storage, and overlays are separate concerns. Anchors use one-based page numbers and normalized rectangles relative to the PDF's intrinsic cropped/rotated viewport. Multi-line highlights contain several rectangles. Document bytes are immutable for a content version.
 
 ## Validation
 
@@ -95,7 +113,7 @@ Test output and production-build output are the authority for the current result
 - The current scope follows the functional project plan. Figma matching is no longer an implementation requirement; the app uses its existing responsive component styling.
 - This is browser-local demo storage, not production security. Developer tools can inspect/change demo accounts and data. Use demo information and passwords. Data does not sync across devices; clearing site data removes it. All tabs in one browser share the active account.
 - Bundled sample PDFs are public fixtures. Private document bytes must be protected by the future backend. Local account checks do not replace server authorization.
-- OCR, cross-page selections, user-controlled PDF rotation, embedded-PDF export, collaborative notes, and offline editing are outside this implementation. Scanned pages can be read and receive page notes but need an existing text layer for highlights.
+- OCR, cross-page selections, user-controlled PDF rotation, embedded-PDF export, collaborative notes, and offline server synchronization are outside this implementation. Scanned pages can be read and receive page notes but need an existing text layer for highlights.
 - Text-selection accessibility depends on the browser's PDF text-layer and caret-navigation support. Page notes and all normal controls are keyboard accessible; comprehensive screen-reader testing remains outstanding.
 - An unsaved note survives closing/reopening its sidebar and save errors. Navigating away or reloading discards unsaved drafts. Saved annotations persist.
 - The demo paginates its loaded catalog locally. Backend pagination, CSRF/session configuration, request telemetry, and deployed performance measurements remain integration work. Uploaded file validation must be repeated on the server.

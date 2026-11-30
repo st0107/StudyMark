@@ -26,6 +26,7 @@ export default function PdfReaderPage() {
   const [params, setParams] = useSearchParams();
   const [zoom, setZoom] = useState(1);
   const [pageCount, setPageCount] = useState(0);
+  const [navigationKey, setNavigationKey] = useState(0);
   const [notesOpen, setNotesOpen] = useState(() => window.innerWidth >= 1100);
   const [selection, setSelection] = useState<PdfSelection | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -137,6 +138,7 @@ export default function PdfReaderPage() {
   }, [documentId, page, documentReady, progressRetry, client, user?.id]);
 
   const navigate = (nextPage: number, annotationId?: string) => {
+    setNavigationKey((value) => value + 1);
     setSelection(null);
     setSelectionError("");
     window.getSelection()?.removeAllRanges();
@@ -279,6 +281,10 @@ export default function PdfReaderPage() {
             annotations={annotations.data ?? []}
             activeId={activeId}
             onPageCount={updatePageCount}
+            navigationKey={navigationKey}
+            onVisiblePageChange={(nextPage) => {
+              setParams({ page: String(nextPage) }, { replace: true });
+            }}
             selection={selection}
             onSelection={(next) => {
               setSelection(next);

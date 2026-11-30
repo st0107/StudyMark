@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Check, LockKeyhole, UserRound } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import { PwaSettings } from "../pwa/PwaControls";
 
 export default function SettingsPage() {
   const { user, updateProfile } = useAuth();
@@ -34,6 +35,7 @@ export default function SettingsPage() {
           <p>A space that feels like you.</p>
         </div>
       </div>
+      <PwaSettings />
       <section className="settings-card">
         <h2>
           <UserRound size={19} />

@@ -15,6 +15,10 @@ import {
 import { Logo } from "../../shared/ui/Logo";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { isMockApi } from "../../shared/api";
+import {
+  PwaConnectionStatus,
+  PwaInstallButton,
+} from "../../features/pwa/PwaControls";
 
 export function AppShell() {
   const { user, logout } = useAuth();
@@ -190,6 +194,8 @@ export function AppShell() {
             <strong>{name}</strong>
           </div>
           <div className="header-right">
+            <PwaConnectionStatus />
+            <PwaInstallButton />
             {isMockApi && (
               <span className="demo-badge">
                 <span />

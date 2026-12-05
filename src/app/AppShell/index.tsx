@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   BookOpen,
@@ -22,27 +22,37 @@ import {
 
 export function AppShell() {
   const { user, logout } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const [menuLocation, setMenuLocation] = useState<typeof location | null>(null);
+  const mobileOpen = menuLocation === location;
   const [error, setError] = useState("");
   const sidebarRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const menu = menuRef.current;
+  const openedOnPath = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const viewport = window.matchMedia("(min-width: 801px)");
+    if (!mobileOpen) {
+      if (openedOnPath.current === location.pathname) {
+        // Dismissal stays on this page. Navigation instead focuses the new heading.
+        const target = viewport.matches
+          ? sidebarRef.current?.querySelector<HTMLElement>("a[aria-current='page']")
+          : menuRef.current;
+        target?.focus();
+      }
+      openedOnPath.current = null;
+      if (menuLocation) setMenuLocation(null);
+      return;
+    }
+    openedOnPath.current = location.pathname;
     sidebarRef.current
       ?.querySelector<HTMLButtonElement>(".mobile-close")
       ?.focus();
-    const viewport = window.matchMedia("(min-width: 801px)");
     const closeOnDesktop = () => {
-      if (viewport.matches) setMobileOpen(false);
+      if (viewport.matches) setMenuLocation(null);
     };
     viewport.addEventListener("change", closeOnDesktop);
-    return () => {
-      viewport.removeEventListener("change", closeOnDesktop);
-      menu?.focus();
-    };
-  }, [mobileOpen]);
-  const location = useLocation();
+    return () => viewport.removeEventListener("change", closeOnDesktop);
+  }, [location.pathname, menuLocation, mobileOpen]);
   const name = location.pathname.startsWith("/my-pdfs")
     ? "My PDFs"
     : location.pathname.startsWith("/highlights")
@@ -66,7 +76,7 @@ export function AppShell() {
       {mobileOpen && (
         <button
           className="sidebar-backdrop"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => setMenuLocation(null)}
           aria-label="Close navigation"
           tabIndex={-1}
         />
@@ -78,7 +88,7 @@ export function AppShell() {
         onKeyDown={(event) => {
           if (!mobileOpen) return;
           if (event.key === "Escape") {
-            setMobileOpen(false);
+            setMenuLocation(null);
             return;
           }
           if (event.key !== "Tab") return;
@@ -102,13 +112,13 @@ export function AppShell() {
           <button
             className="btn-icon mobile-close"
             aria-label="Close navigation"
-            onClick={() => setMobileOpen(false)}
+            onClick={() => setMenuLocation(null)}
           >
             <X size={20} />
           </button>
         </div>
         <div className="sidebar-section-label">YOUR STUDY SPACE</div>
-        <nav aria-label="Main navigation" onClick={() => setMobileOpen(false)}>
+        <nav aria-label="Main navigation">
           <NavLink to="/library">
             <Library size={19} />
             <span>Shared library</span>
@@ -140,7 +150,6 @@ export function AppShell() {
         <nav
           className="secondary-nav"
           aria-label="Account navigation"
-          onClick={() => setMobileOpen(false)}
         >
           <NavLink to="/settings">
             <Settings size={18} />
@@ -182,7 +191,7 @@ export function AppShell() {
             <button
               ref={menuRef}
               className="btn-icon menu-toggle"
-              onClick={() => setMobileOpen(true)}
+              onClick={() => setMenuLocation(location)}
               aria-label="Open navigation"
               aria-controls="workspace-navigation"
               aria-expanded={mobileOpen}
@@ -206,7 +215,7 @@ export function AppShell() {
             <span className="avatar avatar-small">{initials}</span>
           </div>
         </header>
-        <main id="main-content" className="main-content">
+        <main id="main-content" className="main-content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

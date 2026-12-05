@@ -1,3 +1,4 @@
+import { PageHeading } from "../../app/routes/PageHeading";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Download, Highlighter, Search } from "lucide-react";
@@ -11,8 +12,26 @@ import type {
 } from "../../shared/types";
 import { useAuth } from "../auth/AuthProvider";
 import { AnnotationCard } from "./AnnotationCard";
+import {
+  annotationDraftsById,
+  loadAnnotations,
+  useNoteDrafts,
+} from "./noteDrafts";
 import { highlightColors } from "../pdf-reader/SelectionToolbar";
 import "../pdf-reader/reader.css";
+
+function groupByDocument(items: AnnotationWithDocument[]) {
+  const groups = new Map<
+    string,
+    { document: StudyDocument; annotations: AnnotationWithDocument[] }
+  >();
+  for (const item of items) {
+    const group = groups.get(item.documentId);
+    if (group) group.annotations.push(item);
+    else groups.set(item.documentId, { document: item.document, annotations: [item] });
+  }
+  return [...groups.values()];
+}
 
 export default function HighlightsPage() {
   const { user } = useAuth();
@@ -21,31 +40,30 @@ export default function HighlightsPage() {
   const [search, setSearch] = useState("");
   const [color, setColor] = useState("all");
   const [kind, setKind] = useState("all");
+  const drafts = useNoteDrafts(user?.id);
+  const edits = annotationDraftsById(drafts);
   const query = useQuery({
     queryKey: ["all-annotations", user?.id],
-    queryFn: api.getAllAnnotations,
+    queryFn: () => loadAnnotations(user?.id, api.getAllAnnotations),
   });
-  const groups = useMemo(() => {
-    const map = new Map<
-      string,
-      { document: StudyDocument; annotations: AnnotationWithDocument[] }
-    >();
-    for (const item of query.data ?? []) {
-      if (color !== "all" && item.color !== color) continue;
-      if (kind === "notes" && !item.noteText) continue;
-      if (kind === "highlights" && item.type !== "HIGHLIGHT") continue;
-      if (
-        !`${item.selectedText ?? ""} ${item.noteText} ${item.document.title}`
-          .toLowerCase()
-          .includes(search.toLowerCase().trim())
-      )
-        continue;
-      if (!map.has(item.documentId))
-        map.set(item.documentId, { document: item.document, annotations: [] });
-      map.get(item.documentId)?.annotations.push(item);
-    }
-    return [...map.values()];
+  const matches = useMemo(() => {
+    const term = search.toLowerCase().trim();
+    const filtered = (query.data ?? []).filter((item) => {
+      const text = `${item.selectedText ?? ""} ${item.noteText} ${item.document.title}`;
+      return (
+        (color === "all" || item.color === color) &&
+        (kind !== "notes" || item.noteText) &&
+        (kind !== "highlights" || item.type === "HIGHLIGHT") &&
+        text.toLowerCase().includes(term)
+      );
+    });
+    return new Set(filtered);
   }, [query.data, search, color, kind]);
+  // Keep an open editor available when its refreshed annotation stops matching.
+  // Only accessible annotations returned by this account's query are eligible.
+  const groups = groupByDocument(
+    (query.data ?? []).filter((item) => matches.has(item) || edits.has(item.id)),
+  );
   const refresh = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ["all-annotations"] }),
@@ -85,7 +103,7 @@ export default function HighlightsPage() {
   const exportNotes = () => {
     const text = [
       "# My StudyMark notes",
-      ...groups.map(
+      ...groupByDocument([...matches]).map(
         (group) =>
           `\n## ${group.document.title}\n\n${group.annotations
             .map(
@@ -109,13 +127,13 @@ export default function HighlightsPage() {
       <header className="page-heading">
         <div>
           <div className="eyebrow">CONNECT THE DOTS</div>
-          <h1>My highlights</h1>
+          <PageHeading>My highlights</PageHeading>
           <p>The ideas that stayed with you. All in one place.</p>
         </div>
         <button
           className="btn btn-secondary"
           onClick={exportNotes}
-          disabled={!groups.length}
+          disabled={!matches.size}
         >
           <Download size={16} /> Export notes
         </button>
@@ -226,13 +244,18 @@ export default function HighlightsPage() {
                 <AnnotationCard
                   key={annotation.id}
                   annotation={annotation}
+                  draft={edits.get(annotation.id)}
                   onNavigate={() =>
                     navigate(
                       `/reader/${annotation.documentId}?page=${annotation.pageNumber}&annotation=${annotation.id}`,
                     )
                   }
-                  onUpdate={async (noteText, color) => {
-                    await update.mutateAsync({ annotation, noteText, color });
+                  onUpdate={async (noteText, color, rowVersion) => {
+                    await update.mutateAsync({
+                      annotation: { ...annotation, rowVersion },
+                      noteText,
+                      color,
+                    });
                   }}
                   onDelete={async () => {
                     await remove.mutateAsync(annotation);

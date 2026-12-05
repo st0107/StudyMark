@@ -15,10 +15,10 @@ This checklist maps the original product plan to the current **frontend-only** s
 | FR-07 Page note            | Create, edit, and delete notes without selecting PDF text.                                                                                                      | Validation tests and browser page-note flows.                                                                     |
 | FR-08 Persistence          | Commit annotations and uploaded PDF blobs to IndexedDB; restore saved work after reload and signing back in on the same browser profile.                        | Persistence tests and browser reload/re-login checks.                                                             |
 | FR-09 Annotation sidebar   | Show the current account's notes for the document; navigate to a page and selected anchor.                                                                      | Browser account isolation and annotation navigation.                                                              |
-| FR-10 Edit/delete feedback | Wait for confirmed mutations; preserve failed note drafts, offer retry, and refresh conflicting versions.                                                       | Failure/conflict component tests and browser save/retry.                                                          |
+| FR-10 Edit/delete feedback | Keep drafts available after failed saves, filter changes and in-app navigation. Let the user retry a version conflict and request a browser warning before discarding edits on reload. | Note editor and filtered conflict regressions, browser save/retry. |
 | FR-11 Admin publishing     | Upload a separate shared draft, publish it, and confirm before unpublishing.                                                                                    | API permissions tests and browser shared upload/publication for both student accounts.                            |
 | FR-12 Access revocation    | Deny access to unpublished shared metadata/content while preserving annotations for republication.                                                              | API revocation tests and browser unpublish/republish.                                                             |
-| FR-13 Study progress       | Save the last-read page per account/document; resume it through library navigation and reload.                                                                  | Reader regression tests and browser progress checks.                                                              |
+| FR-13 Study progress       | Order progress saves within a tab for each account and document. Resume the latest page after navigation, including a backward page turn. | Delayed writes, quick exits, backward jumps, account changes and failed-save retries in reader regressions. |
 | FR-14 Library organization | Assign subjects, filter/search the library, sort results, and paginate the local catalog.                                                                       | Component tests for combined filters, clearing results, and catalog retries; browser subject entry during upload. |
 | FR-15 Export notes         | Search/filter annotations grouped by document and download the displayed results as Markdown.                                                                   | Browser export content verification.                                                                              |
 | PWA extension | Install with app icons; open cached app routes and read/edit local PDFs offline; offer updates without automatic reloads. HTTP API responses remain uncached. | Install lifecycle and offline query tests; production-preview PWA browser checks. |
@@ -36,11 +36,11 @@ The PDF engine, text-selection geometry, stored anchors, highlight overlays, and
 
 ## Remaining backend work
 
-The user will create the backend. Per the decision on 10 November 2026, all engineering-audit remediation is deferred until the user confirms backend completion. The [post-backend plan](POST_BACKEND_PLAN.md) records the handoff and follow-up sequence for all 25 findings.
+The user will create the backend. The reader and accessibility work for audit findings 07–14 was brought forward at the user's request. The next backend checks include ordering progress writes from independent clients. The handoff and remaining work are in the [post-backend plan](POST_BACKEND_PLAN.md).
 
 The next product phase is Spring Boot and PostgreSQL integration, outside this frontend implementation. Implement the contract in [API.md](API.md), including sessions, CSRF handling, server ownership checks, validated uploads, protected PDF streaming, database migrations, durable file storage, and server pagination. Then exercise the HTTP adapter with real API integration tests and deployed performance measurements.
 
-The browser demo does not implement OCR, cross-page selections, embedded PDF export, collaborative notes, offline server synchronization, or automatic transfer of anchors to replacement PDFs. Unsaved drafts survive sidebar toggles and failed saves; navigation/reload discards them. Comprehensive screen-reader testing remains outstanding.
+OCR, cross-page selections, embedded PDF export, collaborative notes, offline server synchronization and transfer of anchors to replacement PDFs are outside the browser demo's scope. An unsaved draft lives in tab memory until it is saved, discarded or the tab is reloaded or closed. Manual screen-reader testing across supported browsers remains outstanding.
 
 ## Run and verify
 
@@ -55,8 +55,9 @@ npm run lint
 npm test
 npm run build
 npm run test:e2e
+npm run test:pwa
 ```
 
 Browser tests use Microsoft Edge on Windows and Chromium elsewhere; see [README.md](../README.md) for browser installation and demo accounts. Automated results describe the local frontend and mock transport, not a live backend.
 
-Verified on 9 November 2026: TypeScript, ESLint, and the production build passed; all 40 unit/component tests passed. All seven browser workflows passed across the full run and a focused rerun after correcting the shared-publication test's post-login navigation. Desktop reader and mobile library screenshots were also reviewed.
+On 5 December 2026, TypeScript, ESLint, and the production build passed. All 76 unit/component tests, 22 browser tests, and 6 production-preview PWA tests passed. Browser coverage includes restoring an edited note after dismissing a reload prompt, retrying an app update, keyboard focus after navigation, and the mobile reader controls.

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, isMockApi } from "../../shared/api";
 import type { LoginInput, RegisterInput, User } from "../../shared/types";
+import { useDraftUnloadGuard } from "../annotations/noteDrafts";
 
 interface AuthContextValue {
   user: User | null;
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  useDraftUnloadGuard(loading ? undefined : user?.id);
   const client = useQueryClient();
   const sessionRequest = useRef(0);
   const profileRequest = useRef(0);

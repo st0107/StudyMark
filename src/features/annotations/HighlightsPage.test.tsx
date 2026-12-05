@@ -80,6 +80,10 @@ describe("My highlights conflict recovery", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Search highlights" }),
+      "Original note",
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Edit annotation" }),
     );
@@ -95,6 +99,7 @@ describe("My highlights conflict recovery", () => {
     expect(screen.getByRole("textbox", { name: "Your note" })).toHaveValue(
       "Keep my new draft",
     );
+    expect(screen.getByRole("button", { name: "Export notes" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Retry save" }));
     await waitFor(() =>
       expect(api.updateAnnotation).toHaveBeenNthCalledWith(2, "note", {

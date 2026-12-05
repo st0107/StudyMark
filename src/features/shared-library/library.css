@@ -13,7 +13,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.8px;
-  color: #75847c;
+  color: var(--muted);
   margin-bottom: 10px;
 }
 .library-heading h1 {
@@ -24,7 +24,7 @@
 }
 .library-heading p {
   margin: 0;
-  color: #7b827d;
+  color: var(--muted);
   font-size: 14px;
 }
 .library-scope-nav {
@@ -40,7 +40,7 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: 7px;
-  color: #68766c;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -65,7 +65,7 @@
   margin-bottom: 30px;
 }
 .library-welcome .eyebrow {
-  color: #67816d;
+  color: var(--muted);
   font-size: 9px;
   letter-spacing: 1.4px;
 }
@@ -81,7 +81,7 @@
 .library-welcome p {
   font-size: 12px;
   line-height: 1.75;
-  color: #708172;
+  color: var(--muted);
 }
 .welcome-link {
   display: inline-flex;
@@ -194,7 +194,7 @@
 }
 .continue-reading span {
   font-size: 11px;
-  color: #8a918c;
+  color: var(--muted);
 }
 .continue-reading h2 {
   font-size: 14px;
@@ -203,7 +203,7 @@
 }
 .continue-reading p {
   font-size: 11px;
-  color: #8a918c;
+  color: var(--muted);
   margin: 0;
 }
 .continue-reading .btn {
@@ -227,13 +227,13 @@
 .materials-title h2 span {
   font-size: 11px;
   font-weight: 500;
-  color: #777e78;
+  color: var(--muted);
   padding: 3px 7px;
   background: #ecefeb;
   border-radius: 5px;
 }
 .view-toggle {
-  border: 1px solid #e1e6e0;
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   padding: 3px;
   display: flex;
@@ -245,7 +245,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #8c948d;
+  color: var(--muted);
   display: flex;
   cursor: pointer;
 }
@@ -263,15 +263,15 @@
   align-items: center;
   padding: 0 13px;
   gap: 9px;
-  border: 1px solid #e1e6e0;
+  border: 1px solid var(--control-border);
   border-radius: 7px;
   background: #fff;
-  color: #929a94;
+  color: var(--muted);
   min-width: 180px;
   flex: 1;
 }
 .library-search:focus-within {
-  outline: 2px solid #6b9f89;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .library-search input {
@@ -285,7 +285,7 @@
   background: none;
 }
 .library-search input::placeholder {
-  color: #979d98;
+  color: var(--muted);
 }
 .library-filters > select.field {
   width: auto;
@@ -323,22 +323,21 @@
 }
 .cover-amber {
   background: #f7f0e0;
-  color: #92723d;
+  color: #7a5c2e;
 }
 .cover-blue {
   background: #edf1f6;
-  color: #547096;
+  color: #465f85;
 }
 .cover-green {
   background: #eaf0e8;
-  color: #5b7d5e;
+  color: #496a4f;
 }
 .document-cover-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 9px;
-  opacity: 0.8;
 }
 .pdf-label {
   display: flex;
@@ -391,15 +390,15 @@
   border-radius: 4px;
 }
 .subject-amber {
-  color: #97722d;
+  color: #7a5c2e;
   background: #fbf5e9;
 }
 .subject-blue {
-  color: #617eab;
+  color: #465f85;
   background: #f0f4fa;
 }
 .subject-green {
-  color: #648261;
+  color: #496a4f;
   background: #f0f5ee;
 }
 .document-title {
@@ -417,7 +416,7 @@
   text-underline-offset: 4px;
 }
 .document-description {
-  color: #899189;
+  color: var(--muted);
   font-size: 11px;
   line-height: 1.7;
   margin: 9px 0 14px;
@@ -431,7 +430,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #949b95;
+  color: var(--muted);
   gap: 7px;
 }
 .document-meta > span {
@@ -447,7 +446,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: #849185;
+  color: var(--muted);
   margin-bottom: 7px;
 }
 .document-progress progress {
@@ -463,16 +462,16 @@
   background: #edf1eb;
 }
 .document-progress progress::-webkit-progress-value {
-  background: #7a9d73;
+  background: #63855d;
   border-radius: 4px;
 }
 .document-progress progress::-moz-progress-bar {
-  background: #7a9d73;
+  background: #63855d;
   border-radius: 4px;
 }
 .document-not-started {
   font-size: 10px;
-  color: #a0a79f;
+  color: var(--muted);
   padding-top: 11px;
 }
 .document-open {
@@ -491,7 +490,7 @@
 }
 .document-actions summary {
   list-style: none;
-  color: #879289;
+  color: var(--muted);
   cursor: pointer;
   padding: 3px;
   display: flex;
@@ -535,7 +534,7 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 22px;
-  color: #949c94;
+  color: var(--muted);
   font-size: 11px;
 }
 .library-pagination > div {
@@ -602,7 +601,7 @@
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.6;
-  color: #627d65;
+  color: var(--muted);
   margin-bottom: 27px;
 }
 .personal-privacy svg {
@@ -686,7 +685,7 @@
 }
 .dialog-heading p {
   font-size: 12px;
-  color: #8a938b;
+  color: var(--muted);
   margin: 7px 0 0;
 }
 .dialog-heading .btn-icon {
@@ -716,7 +715,7 @@
 .study-dialog > p,
 .delete-description p {
   font-size: 13px;
-  color: #728075;
+  color: var(--muted);
   line-height: 1.8;
 }
 .delete-description {
@@ -747,7 +746,7 @@
   flex-direction: column;
   padding: 30px 20px;
   gap: 12px;
-  border: 1.5px dashed #bbd1bf;
+  border: 1.5px dashed var(--control-border);
   border-radius: 9px;
   background: #f7faf5;
   width: 100%;
@@ -761,7 +760,7 @@
 }
 .upload-dropzone span {
   font-size: 10px;
-  color: #8c9a8d;
+  color: var(--muted);
 }
 .upload-dropzone:hover,
 .upload-dropzone.is-dragging {
@@ -773,7 +772,7 @@
   align-items: center;
   gap: 7px;
   font-size: 10px;
-  color: #849387;
+  color: var(--muted);
   line-height: 1.7;
 }
 .upload-hint svg {
@@ -797,12 +796,12 @@
   border: 1px solid #e2e8df;
   border-radius: 9px;
   padding: 20px;
-  color: #6f8a70;
+  color: var(--muted);
 }
 .admin-stats span {
   display: grid;
   gap: 3px;
-  color: #8a958a;
+  color: var(--muted);
   font-size: 11px;
 }
 .admin-stats strong {
@@ -826,13 +825,13 @@
 .admin-table th {
   background: #f6f8f3;
   font-weight: 500;
-  color: #889586;
+  color: var(--muted);
   font-size: 10px;
   padding: 15px 19px;
 }
 .admin-table td {
   padding: 20px 19px;
-  color: #7f8b80;
+  color: var(--muted);
   border-top: 1px solid #edf1e8;
 }
 .admin-document {
@@ -850,11 +849,11 @@
 }
 .admin-document > div > span {
   font-size: 10px;
-  color: #9ba59a;
+  color: var(--muted);
 }
 .admin-file-icon {
   background: #eef3e9;
-  color: #739369;
+  color: var(--muted);
   padding: 11px;
   display: flex;
   border-radius: 6px;
@@ -867,7 +866,7 @@
   border-radius: 12px;
   padding: 5px 8px;
   background: #f5f1e9;
-  color: #a38a5d;
+  color: #795d2c;
 }
 .publication-badge i {
   width: 5px;
@@ -877,7 +876,7 @@
 }
 .status-published {
   background: #edf4e9;
-  color: #709663;
+  color: #496a4f;
 }
 .admin-table .btn {
   font-size: 10px;

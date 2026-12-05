@@ -11,6 +11,7 @@ import { AppShell } from "../AppShell";
 import { useAuth } from "../../features/auth/AuthProvider";
 import AuthPage from "../../features/auth/AuthPage";
 import { LoadingState } from "../../shared/ui/LoadingState";
+import { PageHeading } from "./PageHeading";
 
 const SharedLibraryPage = lazy(
   () => import("../../features/shared-library/SharedLibraryPage"),
@@ -41,7 +42,7 @@ function ProtectedRoute({ admin = false }: { admin?: boolean }) {
   if (error)
     return (
       <div className="fatal-error" role="alert">
-        <h1>Storage unavailable</h1>
+        <PageHeading>Storage unavailable</PageHeading>
         <p>{error}</p>
         <button
           className="btn btn-primary"
@@ -86,7 +87,9 @@ export function AppRoutes() {
               path="*"
               element={
                 <div className="empty-state">
-                  <h1>That page isn’t in your library</h1>
+                  <PageHeading pageTitle="Page not found">
+                    That page isn’t in your library
+                  </PageHeading>
                   <p>Let’s get you back to your study space.</p>
                   <a className="btn btn-primary" href="/library">
                     Back to library

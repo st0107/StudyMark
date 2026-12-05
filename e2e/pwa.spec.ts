@@ -345,6 +345,20 @@ test("an approved update preserves an unfinished note in another tab", async ({
       "Keep this unfinished note during another tab update.",
     );
     expect(readerNavigations).toBe(0);
+    await page.getByRole("link", { name: "Back to library", exact: true }).click();
+    const reloadUpdate = page.getByRole("button", { name: "Update and reload" });
+    await Promise.all([
+      page.waitForEvent("dialog").then(async (dialog) => {
+        expect(dialog.type()).toBe("beforeunload");
+        await dialog.dismiss();
+      }),
+      reloadUpdate.click(),
+    ]);
+    await expect(reloadUpdate).toBeEnabled();
+    await page.getByRole("link", { name: "Java Collections", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Your note" })).toHaveValue(
+      "Keep this unfinished note during another tab update.",
+    );
     await page.getByRole("button", { name: "Save note", exact: true }).click();
     await expect(
       page.getByText("Keep this unfinished note during another tab update.", {

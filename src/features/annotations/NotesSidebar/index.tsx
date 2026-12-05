@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Highlighter, LockKeyhole, Plus, X } from "lucide-react";
 import type { Annotation, HighlightColor } from "../../../shared/types";
-import type { PdfSelection } from "../../pdf-reader/pdfAnchorAdapter";
+import type { NoteDraft } from "../noteDrafts";
 import { AnnotationCard } from "../AnnotationCard";
 import { NoteEditor } from "../NoteEditor";
 
@@ -10,13 +10,13 @@ export function NotesSidebar({
   page,
   activeId,
   draft,
+  edits,
   loading,
   error,
   hidden = false,
   onRetry,
   onClose,
   onAddNote,
-  onCancelDraft,
   onSaveDraft,
   onNavigate,
   onUpdate,
@@ -25,14 +25,14 @@ export function NotesSidebar({
   annotations: Annotation[];
   page: number;
   activeId?: string;
-  draft: { selection?: PdfSelection } | null;
+  draft?: NoteDraft;
+  edits: Map<string, NoteDraft>;
   loading: boolean;
   error: string;
   hidden?: boolean;
   onRetry: () => void;
   onClose: () => void;
   onAddNote: () => void;
-  onCancelDraft: () => void;
   onSaveDraft: (text: string, color: HighlightColor) => Promise<void>;
   onNavigate: (annotation: Annotation) => void;
   onUpdate: (
@@ -45,11 +45,13 @@ export function NotesSidebar({
   const [filter, setFilter] = useState<"all" | "notes" | "highlights">("all");
   const filtered = annotations.filter(
     (item) =>
+      edits.has(item.id) ||
       filter === "all" ||
       (filter === "notes" ? Boolean(item.noteText) : item.type === "HIGHLIGHT"),
   );
   return (
     <aside
+      id="reader-notes"
       className="notes-sidebar"
       aria-label="My highlights and notes"
       hidden={hidden}
@@ -91,10 +93,9 @@ export function NotesSidebar({
               {draft.selection ? "Note on selection" : `Note on page ${page}`}
             </h3>
             <NoteEditor
-              key={draft.selection?.text ?? `page-${page}`}
+              draft={draft}
               selectedText={draft.selection?.text}
               onSave={onSaveDraft}
-              onCancel={onCancelDraft}
             />
           </section>
         )}
@@ -127,9 +128,12 @@ export function NotesSidebar({
           <AnnotationCard
             key={annotation.id}
             annotation={annotation}
+            draft={edits.get(annotation.id)}
             active={activeId === annotation.id}
             onNavigate={() => onNavigate(annotation)}
-            onUpdate={(note, color) => onUpdate(annotation, note, color)}
+            onUpdate={(note, color, rowVersion) =>
+              onUpdate({ ...annotation, rowVersion }, note, color)
+            }
             onDelete={() => onDelete(annotation)}
           />
         ))}

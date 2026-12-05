@@ -1,3 +1,4 @@
+import { PageHeading } from "../../app/routes/PageHeading";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Check, LockKeyhole, UserRound } from "lucide-react";
@@ -31,7 +32,7 @@ export default function SettingsPage() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">YOUR WORKSPACE</span>
-          <h1>Settings</h1>
+          <PageHeading>Settings</PageHeading>
           <p>A space that feels like you.</p>
         </div>
       </div>

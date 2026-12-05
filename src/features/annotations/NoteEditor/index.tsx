@@ -1,46 +1,46 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import type { HighlightColor } from "../../../shared/types";
 import { highlightColors } from "../../pdf-reader/SelectionToolbar";
 import { errorMessage } from "../../../shared/api/errors";
+import { closeNoteDraft, updateNoteDraft, type NoteDraft } from "../noteDrafts";
 
 export function NoteEditor({
-  initialText = "",
-  initialColor = "#FFE066",
+  draft,
   selectedText,
   requireText = true,
   onSave,
-  onCancel,
 }: {
-  initialText?: string;
-  initialColor?: HighlightColor;
+  draft: NoteDraft;
   selectedText?: string | null;
   requireText?: boolean;
   onSave: (noteText: string, color: HighlightColor) => Promise<void>;
-  onCancel: () => void;
 }) {
   const inputId = useId();
-  const [note, setNote] = useState(initialText);
-  const [color, setColor] = useState<HighlightColor>(initialColor);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    if (draft.focusRequested) {
+      inputRef.current?.focus();
+      updateNoteDraft(draft, { focusRequested: false });
+    }
+  }, [draft]);
+  const { text: note, color, pending, error } = draft;
   return (
     <form
       className="note-editor"
       onSubmit={async (event) => {
         event.preventDefault();
         if (requireText && !note.trim()) {
-          setError("Write a note before saving.");
+          updateNoteDraft(draft, { error: "Write a note before saving." });
           return;
         }
-        setPending(true);
-        setError("");
+        if (pending) return;
+        updateNoteDraft(draft, { pending: true, error: "" });
         try {
           await onSave(note.trim(), color);
+          closeNoteDraft(draft);
         } catch (reason) {
-          setError(errorMessage(reason));
-        } finally {
-          setPending(false);
+          updateNoteDraft(draft, { pending: false, error: errorMessage(reason) });
         }
       }}
     >
@@ -55,7 +55,8 @@ export function NoteEditor({
               style={{ background: item.value }}
               aria-label={`${item.label} highlight`}
               aria-pressed={color === item.value}
-              onClick={() => setColor(item.value)}
+              disabled={pending}
+              onClick={() => updateNoteDraft(draft, { color: item.value })}
             >
               {color === item.value && <Check size={12} />}
             </button>
@@ -68,10 +69,10 @@ export function NoteEditor({
         rows={5}
         maxLength={5000}
         value={note}
-        autoFocus
+        ref={inputRef}
         placeholder="What would you like to remember?"
         disabled={pending}
-        onChange={(event) => setNote(event.target.value)}
+        onChange={(event) => updateNoteDraft(draft, { text: event.target.value })}
       />
       <small>
         {note.length.toLocaleString()} / 5,000 characters
@@ -87,7 +88,7 @@ export function NoteEditor({
           className="btn btn-secondary"
           type="button"
           disabled={pending}
-          onClick={onCancel}
+          onClick={() => closeNoteDraft(draft)}
         >
           Cancel
         </button>

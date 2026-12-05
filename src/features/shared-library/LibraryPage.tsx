@@ -1,3 +1,4 @@
+import { PageHeading } from "../../app/routes/PageHeading";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,6 +19,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../shared/api";
 import type { DocumentScope, StudyDocument } from "../../shared/types";
 import { useAuth } from "../auth/AuthProvider";
+import { discardDocumentDrafts } from "../annotations/noteDrafts";
 import { UploadDialog } from "../uploads/UploadDialog";
 import { DocumentDialog } from "../personal-library/DocumentDialog";
 import { DocumentCard } from "./DocumentCard";
@@ -91,6 +93,7 @@ export function LibraryPage({ scope }: { scope: DocumentScope }) {
         queryClient.invalidateQueries({ queryKey: ["all-annotations"] }),
       ]);
       if (selected.type === "delete") {
+        if (user) discardDocumentDrafts(user.id, selected.document.id);
         queryClient.removeQueries({
           queryKey: ["document-content", user?.id, selected.document.id],
         });
@@ -117,7 +120,7 @@ export function LibraryPage({ scope }: { scope: DocumentScope }) {
       <header className="page-heading library-heading">
         <div>
           <div className="eyebrow">YOUR STUDY SPACE</div>
-          <h1>{personal ? "My PDFs" : "Shared library"}</h1>
+          <PageHeading>{personal ? "My PDFs" : "Shared library"}</PageHeading>
           <p>
             {personal
               ? "A little space for everything you’re learning."

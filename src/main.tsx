@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { AppRoutes } from "./app/routes";
+import { RouteFocusProvider } from "./app/routes/PageHeading";
 import { ErrorBoundary } from "./shared/ui/ErrorBoundary";
 import { createQueryClient } from "./app/queryClient";
 import { PwaProvider } from "./features/pwa/PwaProvider";
@@ -19,7 +20,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <BrowserRouter>
           <PwaProvider>
             <AuthProvider>
-              <AppRoutes />
+              <RouteFocusProvider>
+                <AppRoutes />
+              </RouteFocusProvider>
             </AuthProvider>
             <PwaUpdateNotice />
           </PwaProvider>

@@ -33,6 +33,7 @@ interface Props {
   onPageCount: (count: number) => void;
   onVisiblePageChange?: (page: number) => void;
   onSelection: (selection: PdfSelection | null) => void;
+  onOpenNotes: (notes: Annotation[], trigger: HTMLButtonElement) => void;
   selection?: PdfSelection | null;
 }
 
@@ -47,6 +48,7 @@ export function PdfViewport({
   onPageCount,
   onVisiblePageChange,
   onSelection,
+  onOpenNotes,
   selection,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -379,6 +381,7 @@ export function PdfViewport({
                 activeId={activeId}
                 selection={selection}
                 onSelection={(next) => handleSelection(next, page.pageNumber)}
+                onOpenNotes={onOpenNotes}
                 onSize={updateSize}
                 onReady={pageReady}
               />

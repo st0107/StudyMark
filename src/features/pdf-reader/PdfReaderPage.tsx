@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { PageHeading } from "../../app/routes/PageHeading";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { FileWarning, Highlighter, LoaderCircle } from "lucide-react";
@@ -11,13 +12,19 @@ import type {
 } from "../../shared/types";
 import { useAuth } from "../auth/AuthProvider";
 import { NotesSidebar } from "../annotations/NotesSidebar";
+import {
+  annotationDraftsById,
+  discardDocumentDrafts,
+  openNoteDraft,
+  loadAnnotations,
+  useNoteDrafts,
+} from "../annotations/noteDrafts";
 import { PdfToolbar } from "./PdfToolbar";
 import { PdfViewport } from "./PdfViewport";
 import { SelectionToolbar } from "./SelectionToolbar";
 import type { PdfSelection } from "./pdfAnchorAdapter";
+import { pendingReadingPage, saveReadingPage } from "./readingProgress";
 import "./reader.css";
-
-type Draft = { pageNumber: number; selection?: PdfSelection };
 
 export default function PdfReaderPage() {
   const { documentId = "" } = useParams();
@@ -28,17 +35,33 @@ export default function PdfReaderPage() {
   const [pageCount, setPageCount] = useState(0);
   const [navigationKey, setNavigationKey] = useState(0);
   const [notesOpen, setNotesOpen] = useState(() => window.innerWidth >= 1100);
+  const notesToggle = useRef<HTMLButtonElement>(null);
+  const clipTrigger = useRef<HTMLButtonElement>(null);
+  const [clipRequest, setClipRequest] = useState<{ ids: string[] }>();
   const [selection, setSelection] = useState<PdfSelection | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const drafts = useNoteDrafts(user?.id).filter(
+    (item) => item.documentId === documentId,
+  );
+  const draft = drafts.find((item) => !item.annotationId);
+  const edits = annotationDraftsById(drafts);
   const [selectionError, setSelectionError] = useState("");
   const [progressError, setProgressError] = useState("");
   const [progressRetry, setProgressRetry] = useState(0);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "failed">(
     "idle",
   );
+  const documentKey = ["document", user?.id, documentId];
   const details = useQuery({
-    queryKey: ["document", user?.id, documentId],
-    queryFn: () => api.getDocument(documentId),
+    queryKey: documentKey,
+    queryFn: async ({ queryKey }) => {
+      const before = client.getQueryData<StudyDocument>(queryKey);
+      const fetched = await api.getDocument(documentId);
+      const current = client.getQueryData<StudyDocument>(queryKey);
+      // A progress write may have committed since this metadata request began.
+      return current && current !== before
+        ? { ...fetched, lastPage: current.lastPage }
+        : fetched;
+    },
   });
   const content = useQuery({
     queryKey: ["document-content", user?.id, documentId],
@@ -48,15 +71,26 @@ export default function PdfReaderPage() {
   });
   const annotations = useQuery({
     queryKey: ["annotations", user?.id, documentId],
-    queryFn: () => api.listAnnotations(documentId),
+    queryFn: () =>
+      loadAnnotations(user?.id, () => api.listAnnotations(documentId), documentId),
     enabled: Boolean(details.data),
   });
+  const documentQuery = client.getQueryCache().find({ queryKey: documentKey });
   const maxPages = pageCount || details.data?.pageCount || 1;
   const requestedPage =
-    Number(params.get("page")) || details.data?.lastPage || 1;
+    Number(params.get("page")) ||
+    pendingReadingPage(documentQuery) ||
+    details.data?.lastPage ||
+    1;
   const page = Math.min(maxPages, Math.max(1, Math.floor(requestedPage)));
   const activeId = params.get("annotation") ?? undefined;
   const documentReady = Boolean(details.data && content.data);
+  useEffect(() => {
+    const accessDenied = [details.error, content.error, annotations.error].some(
+      (error) => error instanceof ApiError && (error.status === 403 || error.status === 404),
+    );
+    if (user && accessDenied) discardDocumentDrafts(user.id, documentId);
+  }, [annotations.error, content.error, details.error, documentId, user]);
   const updatePageCount = useCallback(
     (count: number) => setPageCount(count),
     [],
@@ -72,11 +106,11 @@ export default function PdfReaderPage() {
       client.invalidateQueries({ queryKey: ["documents"] }),
     ]);
   }, [client, documentId, user?.id]);
-  const onSaveError = (error: unknown) => {
+  const onSaveError = async (error: unknown) => {
     setSaveStatus("failed");
     if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
       // Refresh the version while keeping the editor's draft so the user can retry.
-      void client.invalidateQueries({
+      await client.invalidateQueries({
         queryKey: ["annotations", user?.id, documentId],
       });
     }
@@ -112,36 +146,47 @@ export default function PdfReaderPage() {
   });
 
   useEffect(() => {
-    if (!documentReady) return;
+    if (!documentReady || !documentQuery) return;
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      api
-        .saveProgress(documentId, page)
-        .then(() => {
-          // Keep a still-cached document in sync even if the reader closed while saving.
-          // Returning undefined prevents an old request recreating a cleared account cache.
-          client.setQueryData<StudyDocument>(
-            ["document", user?.id, documentId],
-            (current) => (current ? { ...current, lastPage: page } : undefined),
-          );
-          void client.invalidateQueries({ queryKey: ["documents"] });
-          if (!cancelled) setProgressError("");
-        })
-        .catch((error: unknown) => {
-          if (!cancelled) setProgressError(errorMessage(error));
-        });
-    }, 350);
+    saveReadingPage(client, documentQuery, documentId, page)
+      .then(() => {
+        if (!cancelled) setProgressError("");
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setProgressError(errorMessage(error));
+      });
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [documentId, page, documentReady, progressRetry, client, user?.id]);
+  }, [documentId, page, documentReady, progressRetry, client, documentQuery]);
 
-  const navigate = (nextPage: number, annotationId?: string) => {
-    setNavigationKey((value) => value + 1);
+  useEffect(() => {
+    if (documentReady && !params.has("page")) {
+      const resumed = new URLSearchParams(params);
+      resumed.set("page", String(page));
+      setParams(resumed, { replace: true });
+    }
+  }, [documentReady, page, params, setParams]);
+
+  const clearSelection = () => {
     setSelection(null);
     setSelectionError("");
     window.getSelection()?.removeAllRanges();
+  };
+  const clearClipRequest = useCallback(() => {
+    setClipRequest(undefined);
+    clipTrigger.current = null;
+  }, []);
+  const openClipNotes = (notes: Annotation[], trigger: HTMLButtonElement) => {
+    clearSelection();
+    clipTrigger.current = trigger;
+    setClipRequest({ ids: notes.map((note) => note.id) });
+    setNotesOpen(true);
+  };
+  const navigate = (nextPage: number, annotationId?: string) => {
+    clearClipRequest();
+    clearSelection();
+    setNavigationKey((value) => value + 1);
     setParams(
       {
         page: String(Math.min(maxPages, Math.max(1, nextPage))),
@@ -151,10 +196,10 @@ export default function PdfReaderPage() {
     );
   };
   const addPageNote = () => {
+    clearClipRequest();
     setNotesOpen(true);
-    setDraft((current) => current ?? { pageNumber: page });
-    setSelection(null);
-    window.getSelection()?.removeAllRanges();
+    if (user) openNoteDraft({ userId: user.id, documentId, pageNumber: page });
+    clearSelection();
   };
   const saveDraft = async (noteText: string, color: HighlightColor) => {
     if (!draft) return;
@@ -170,7 +215,6 @@ export default function PdfReaderPage() {
           }
         : { type: "PAGE_NOTE", pageNumber: draft.pageNumber, noteText },
     );
-    setDraft(null);
     setSelection(null);
     window.getSelection()?.removeAllRanges();
   };
@@ -196,7 +240,7 @@ export default function PdfReaderPage() {
     return (
       <div className="empty-state reader-unavailable" role="alert">
         <FileWarning size={38} />
-        <h1>This document is unavailable</h1>
+        <PageHeading>This document is unavailable</PageHeading>
         <p>{errorMessage(details.error ?? content.error)}</p>
         <div>
           <button
@@ -235,7 +279,11 @@ export default function PdfReaderPage() {
           setSelection(null);
           window.getSelection()?.removeAllRanges();
         }}
-        onToggleNotes={() => setNotesOpen((open) => !open)}
+        onToggleNotes={() => {
+          clearClipRequest();
+          setNotesOpen((open) => !open);
+        }}
+        notesToggle={notesToggle}
         notesOpen={notesOpen}
         onAddNote={addPageNote}
         saving={create.isPending || update.isPending || remove.isPending}
@@ -281,6 +329,7 @@ export default function PdfReaderPage() {
             annotations={annotations.data ?? []}
             activeId={activeId}
             onPageCount={updatePageCount}
+            onOpenNotes={openClipNotes}
             navigationKey={navigationKey}
             onVisiblePageChange={(nextPage) => {
               setParams({ page: String(nextPage) }, { replace: true });
@@ -296,16 +345,17 @@ export default function PdfReaderPage() {
               selection={selection}
               onHighlight={(color) => void saveHighlight(color)}
               onNote={() => {
-                setDraft(
-                  (current) =>
-                    current ?? {
-                      pageNumber: selection.anchor.pageNumber,
-                      selection,
-                    },
-                );
+                clearClipRequest();
+                if (user) {
+                  openNoteDraft({
+                    userId: user.id,
+                    documentId,
+                    pageNumber: selection.anchor.pageNumber,
+                    selection,
+                  });
+                }
                 setNotesOpen(true);
-                setSelection(null);
-                window.getSelection()?.removeAllRanges();
+                clearSelection();
               }}
               onClose={() => {
                 setSelection(null);
@@ -321,13 +371,22 @@ export default function PdfReaderPage() {
           annotations={annotations.data ?? []}
           page={draft?.pageNumber ?? page}
           activeId={activeId}
+          clipRequest={clipRequest}
+          onClearClipRequest={clearClipRequest}
           draft={draft}
+          edits={edits}
           loading={annotations.isPending}
           error={annotations.isError ? errorMessage(annotations.error) : ""}
           onRetry={() => void annotations.refetch()}
-          onClose={() => setNotesOpen(false)}
+          onClose={() => {
+            setNotesOpen(false);
+            const returnTo = clipTrigger.current?.isConnected
+              ? clipTrigger.current
+              : notesToggle.current;
+            clearClipRequest();
+            returnTo?.focus({ preventScroll: true });
+          }}
           onAddNote={addPageNote}
-          onCancelDraft={() => setDraft(null)}
           onSaveDraft={saveDraft}
           onNavigate={(annotation) =>
             navigate(annotation.pageNumber, annotation.id)

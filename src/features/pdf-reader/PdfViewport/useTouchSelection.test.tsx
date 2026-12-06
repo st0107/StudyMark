@@ -55,6 +55,9 @@ function Harness({
     <>
       <div ref={pageRef} data-testid="page" tabIndex={0}>
         <div className="textLayer">collections</div>
+        <div className="pdf-note-clips">
+          <button>Open note</button>
+        </div>
       </div>
       <output>{touch?.text}</output>
       <button onClick={() => setSelection(null)}>Clear</button>
@@ -98,6 +101,22 @@ afterEach(() => {
 });
 
 describe("touch selection lifecycle", () => {
+  it("allows note clips to receive a tap or long press independently of text selection", () => {
+    const onSelection = vi.fn();
+    render(<Harness onSelection={onSelection} />);
+    const clip = screen.getByRole("button", { name: "Open note" });
+    touchEvent("touchstart", [{ x: 30, y: 40 }], clip);
+    act(() => { vi.advanceTimersByTime(500); });
+    touchEvent("touchend", [], clip);
+    expect(onSelection).not.toHaveBeenCalled();
+
+    touchEvent("touchstart");
+    act(() => { vi.advanceTimersByTime(500); });
+    touchEvent("touchend", []);
+    expect(onSelection).toHaveBeenCalledWith(selected);
+    expect(fireEvent.click(clip)).toBe(true);
+  });
+
   it("leaves taps, ordinary swipes, and multitouch available to the browser", () => {
     const onSelection = vi.fn();
     render(<Harness onSelection={onSelection} />);

@@ -1,3 +1,4 @@
+import { PageHeading } from "../../app/routes/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -126,7 +127,7 @@ export default function AdminPage() {
     return (
       <div className="empty-state">
         <ShieldCheck size={36} />
-        <h1>Administrator access required</h1>
+        <PageHeading>Administrator access required</PageHeading>
         <p>
           Sign in with the administrator demo account to manage shared
           materials.
@@ -146,7 +147,7 @@ export default function AdminPage() {
       <header className="page-heading library-heading">
         <div>
           <div className="eyebrow">ADMINISTRATION</div>
-          <h1>Manage materials</h1>
+          <PageHeading>Manage materials</PageHeading>
           <p>Build a shared library worth coming back to.</p>
         </div>
         <button className="btn btn-primary" onClick={() => setUploadOpen(true)}>

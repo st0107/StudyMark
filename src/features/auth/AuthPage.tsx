@@ -1,3 +1,4 @@
+import { PageHeading } from "../../app/routes/PageHeading";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
@@ -122,7 +123,9 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
           <span className="small-icon">
             <BookOpen size={24} />
           </span>
-          <h2>{register ? "Start your next chapter" : "Welcome back"}</h2>
+          <PageHeading as="h2" pageTitle={register ? "Create an account" : "Sign in"}>
+            {register ? "Start your next chapter" : "Welcome back"}
+          </PageHeading>
           <p>
             {register
               ? "Create your own space for focused learning."

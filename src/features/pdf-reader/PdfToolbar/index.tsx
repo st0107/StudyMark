@@ -1,4 +1,6 @@
+import { PageHeading } from "../../../app/routes/PageHeading";
 import { useEffect, useState } from "react";
+import type { RefObject } from "react";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -19,6 +21,7 @@ interface Props {
   onPageChange: (page: number) => void;
   onZoomChange: (zoom: number) => void;
   onToggleNotes: () => void;
+  notesToggle: RefObject<HTMLButtonElement | null>;
   notesOpen: boolean;
   onAddNote: () => void;
   saving: boolean;
@@ -34,6 +37,7 @@ export function PdfToolbar({
   onPageChange,
   onZoomChange,
   onToggleNotes,
+  notesToggle,
   notesOpen,
   onAddNote,
   saving,
@@ -58,7 +62,7 @@ export function PdfToolbar({
           <ArrowLeft size={20} />
         </Link>
         <div>
-          <h1 title={title}>{title}</h1>
+          <PageHeading title={title}>{title}</PageHeading>
           <span>
             {scope === "SHARED" ? "Shared material" : "My PDFs"}{" "}
             <span aria-hidden="true">·</span> Private annotations
@@ -130,14 +134,17 @@ export function PdfToolbar({
         <span className="toolbar-divider" />
         <button
           className="btn btn-secondary page-note-button"
+          aria-label="Add note"
           onClick={onAddNote}
         >
-          <StickyNote size={16} />
+          <StickyNote size={16} aria-hidden="true" />
           <span>Add note</span>
         </button>
         <button
           className={`btn btn-icon ${notesOpen ? "is-selected" : ""}`}
+          ref={notesToggle}
           aria-label="Toggle notes sidebar"
+          aria-controls="reader-notes"
           aria-expanded={notesOpen}
           onClick={onToggleNotes}
         >

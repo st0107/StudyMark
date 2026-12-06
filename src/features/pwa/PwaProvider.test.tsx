@@ -258,6 +258,10 @@ describe("PWA installation and updates", () => {
       sw.options?.onNeedReload?.();
     });
     expect(reload).toHaveBeenCalledOnce();
+    // A canceled beforeunload prompt leaves this document mounted.
+    fireEvent.click(screen.getByRole("button", { name: "Update and reload" }));
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(sw.update).toHaveBeenCalledTimes(2);
   });
 
   it("waits until the reader is left before showing an update notice", () => {

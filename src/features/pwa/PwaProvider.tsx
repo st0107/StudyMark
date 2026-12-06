@@ -58,10 +58,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     onNeedReload() {
       // Another tab may activate the waiting worker. Keep this tab's unsaved
       // notes intact until its own user explicitly chooses to reload.
-      if (reloadApproved.current) window.location.reload();
-      else {
-        setActivatedUpdate(true);
-        setUpdateDismissed(false);
+      setActivatedUpdate(true);
+      setUpdateDismissed(false);
+      setUpdating(false);
+      if (reloadApproved.current) {
+        reloadApproved.current = false;
+        window.location.reload();
       }
     },
   });
@@ -139,11 +141,15 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   async function applyUpdate() {
     if (updating || !(needRefresh || activatedUpdate)) return;
     setUpdateError("");
+    if (activatedUpdate) {
+      // If a dirty-draft warning keeps the tab open, the user can retry.
+      window.location.reload();
+      return;
+    }
     setUpdating(true);
     reloadApproved.current = true;
     try {
-      if (activatedUpdate) window.location.reload();
-      else await updateServiceWorker(true);
+      await updateServiceWorker(true);
     } catch {
       reloadApproved.current = false;
       setUpdating(false);

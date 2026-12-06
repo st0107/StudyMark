@@ -56,7 +56,7 @@ Use the sign-in screen's account buttons, or sign in with:
 | Jamie, administrator | `admin@studymark.app` | `StudyMark123!` |
 
 1. Open Java Collections. Scroll down or swipe up to continue through its pages; the page counter and saved reading position follow your scroll. The arrows and page-number field still jump directly to a page. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
-2. Edit the highlight in the sidebar, change its color, and add a note. Navigate from its page link, zoom, and refresh.
+2. Edit the highlight in the sidebar, change its color, and add a note. A paperclip in the page margin marks the saved note. Hover over it or focus it with the keyboard for a preview. Click or tap it to read the note in the sidebar. Whole-page notes appear at the top right, and a number on a clip shows how many notes it opens. Navigate from a note’s page link, zoom, and refresh.
 3. Visit My highlights to search, filter, edit, and export your notes as Markdown.
 4. Upload a PDF in My PDFs, then rename or delete it through its actions menu.
 5. Sign in as Sam to see a separate personal library and annotations.
@@ -114,8 +114,9 @@ Test output and production-build output are the authority for the current result
 - This is browser-local demo storage, not production security. Developer tools can inspect/change demo accounts and data. Use demo information and passwords. Data does not sync across devices; clearing site data removes it. All tabs in one browser share the active account.
 - Bundled sample PDFs are public fixtures. Private document bytes must be protected by the future backend. Local account checks do not replace server authorization.
 - OCR, cross-page selections, user-controlled PDF rotation, embedded-PDF export, collaborative notes, and offline server synchronization are outside this implementation. Scanned pages can be read and receive page notes but need an existing text layer for highlights.
-- Text-selection accessibility depends on the browser's PDF text-layer and caret-navigation support. Page notes and all normal controls are keyboard accessible; comprehensive screen-reader testing remains outstanding.
-- An unsaved note survives closing/reopening its sidebar and save errors. Navigating away or reloading discards unsaved drafts. Saved annotations persist.
+- In-app navigation updates the browser tab title and focuses the destination heading. In the PDF reader, changing pages keeps focus on the active control. PDF text selection depends on the browser's text-layer and caret-navigation support. Comprehensive screen-reader testing remains outstanding.
+- Unsaved notes stay in this tab for the account and document you were editing. You can change a filter, close the sidebar, or visit another StudyMark page and return to the draft. On reload or close, the app requests a browser warning for unsaved changes. Confirming the reload or close discards those drafts. Save the note to keep it across sessions.
+- The reader saves the latest page in order within a tab, including when you turn back to an earlier page or leave the reader while a save is pending. Ordering writes from independent tabs or devices requires backend coordination.
 - The demo paginates its loaded catalog locally. Backend pagination, CSRF/session configuration, request telemetry, and deployed performance measurements remain integration work. Uploaded file validation must be repeated on the server.
 - Google Fonts are an optional external font request; system fonts are the fallback. PDF assets and sample material are local.
 

@@ -54,6 +54,7 @@ describe("PDF rendering cancellation", () => {
       onSize: vi.fn(),
       onReady: vi.fn(),
       onSelection: vi.fn(),
+      onOpenNotes: vi.fn(),
     };
     const { rerender } = render(<PdfPageView {...props} />);
     await waitFor(() => expect(getPage).toHaveBeenCalledWith(1));

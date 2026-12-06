@@ -1,28 +1,38 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import type { RefObject } from "react";
 import { ArrowUpRight, Pencil, StickyNote, Trash2 } from "lucide-react";
 import type { Annotation, HighlightColor } from "../../../shared/types";
-import { errorMessage } from "../../../shared/api/errors";
+import { ApiError, errorMessage } from "../../../shared/api/errors";
 import { NoteEditor } from "../NoteEditor";
+import { openNoteDraft, updateNoteDraft, type NoteDraft } from "../noteDrafts";
 
 export function AnnotationCard({
   annotation,
+  draft,
   active,
+  cardRef,
   onNavigate,
   onUpdate,
   onDelete,
 }: {
   annotation: Annotation;
+  draft?: NoteDraft;
   active?: boolean;
+  cardRef?: RefObject<HTMLElement | null>;
   onNavigate: () => void;
-  onUpdate: (noteText: string, color: HighlightColor) => Promise<void>;
+  onUpdate: (noteText: string, color: HighlightColor, rowVersion: number) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const noteId = useId();
   return (
     <article
+      ref={cardRef}
+      tabIndex={cardRef ? -1 : undefined}
+      aria-label={cardRef ? `Note on page ${annotation.pageNumber}` : undefined}
+      aria-describedby={cardRef && !draft && annotation.noteText ? noteId : undefined}
       className={`annotation-card ${active ? "is-active" : ""}`}
       style={
         {
@@ -45,16 +55,23 @@ export function AnnotationCard({
           )}
         </span>
       </div>
-      {editing ? (
+      {draft ? (
         <NoteEditor
-          initialText={annotation.noteText}
-          initialColor={annotation.color ?? "#FFE066"}
+          draft={draft}
           selectedText={annotation.selectedText}
           requireText={annotation.type === "PAGE_NOTE"}
-          onCancel={() => setEditing(false)}
-          onSave={async (note, color) => {
-            await onUpdate(note, color);
-            setEditing(false);
+          onSave={async (text, color) => {
+            try {
+              await onUpdate(
+                text, color, draft.rowVersion ?? annotation.rowVersion,
+              );
+            } catch (reason) {
+              if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") {
+                // Only a deliberate retry should use the refreshed version.
+                updateNoteDraft(draft, { rowVersion: undefined });
+              }
+              throw reason;
+            }
           }}
         />
       ) : (
@@ -65,7 +82,7 @@ export function AnnotationCard({
             </button>
           )}
           {annotation.noteText && (
-            <p className="annotation-note">{annotation.noteText}</p>
+            <p className="annotation-note" id={noteId}>{annotation.noteText}</p>
           )}
           <div className="annotation-card-footer">
             <time dateTime={annotation.updatedAt}>
@@ -78,7 +95,19 @@ export function AnnotationCard({
               <button
                 className="btn btn-icon"
                 aria-label="Edit annotation"
-                onClick={() => setEditing(true)}
+                onClick={() =>
+                  openNoteDraft(
+                    {
+                      userId: annotation.userId,
+                      documentId: annotation.documentId,
+                      annotationId: annotation.id,
+                      rowVersion: annotation.rowVersion,
+                      pageNumber: annotation.pageNumber,
+                    },
+                    annotation.noteText,
+                    annotation.color ?? "#FFE066",
+                  )
+                }
               >
                 <Pencil size={14} />
               </button>

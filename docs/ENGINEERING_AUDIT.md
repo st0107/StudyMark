@@ -10,7 +10,7 @@ The agreed implementation scope is frontend-only. Spring Boot, PostgreSQL, produ
 
 Application files were not modified. Audit probes used isolated browser contexts; their temporary data did not affect the user's browser profile.
 
-## Verification performed
+## Verification performed in November
 
 | Check | Result |
 | --- | --- |
@@ -26,7 +26,20 @@ Application files were not modified. Audit probes used isolated browser contexts
 
 Evidence is retained locally in `.qa/audit-tests.log`, `.qa/audit-build.log`, `.qa/audit-typecheck.log`, `.qa/audit-lint.log`, `.qa/audit-e2e.log`, `.qa/reader-audit-results.json`, `.qa/a11y-audit-results.json`, and the two `.qa/dependency-audit*.json` files. These files are ignored by Git. Zero reported production advisories does not establish that the application is secure.
 
-## Findings
+## Reader and accessibility follow-up
+
+The user requested the reader and accessibility fixes before the backend handoff. The table records the frontend changes. The numbered findings below preserve what the November audit observed.
+
+| Findings | Current behavior and local regression coverage |
+| --- | --- |
+| 07–08 · Note drafts | Filters and in-app navigation preserve account- and document-specific edits in tab memory. An editor stays available when a conflict refresh changes the search results. Dirty edits request a browser warning before reload or close. [Filtered conflict test](../src/features/annotations/HighlightsPage.test.tsx), [editor tests](../src/features/annotations/NoteEditor/NoteEditor.test.tsx), and [browser draft recovery test](../e2e/note-drafts.spec.ts). |
+| 09 · Reading progress | The reader orders overlapping writes within a tab and resumes the latest page, including deliberate backward jumps. Independent clients still need a server-side ordering policy. [Delayed-write and navigation tests](../src/features/pdf-reader/PdfReaderPage.test.tsx). |
+| 10–12 · Contrast, control names and focus | The three text examples from the original audit measured 5.92:1 on white in Edge. The mobile toolbar exposes the **Add note** name and keyboard focus on the Highlights search field produces a visible outline. [Rendered accessibility checks](../e2e/visual-accessibility.spec.ts). |
+| 13–14 · Navigation | Logo and browser-history navigation close the mobile drawer. Dismissing it returns focus to its trigger. In-app navigation updates the tab title and focuses the destination heading once it renders, including the document title in the reader. [Navigation checks](../e2e/navigation-accessibility.spec.ts). |
+
+Manual testing with screen readers across supported browsers remains part of the release review.
+
+## Original findings
 
 Priority is the recommended remediation order, not a claim that every item is a current exploit. **Confirmed** means reproduced or directly demonstrated by source/configuration. **Integration** means the gap must be resolved before connecting a real backend. **Improvement** identifies an engineering safeguard without claiming a demonstrated runtime failure.
 
@@ -232,7 +245,7 @@ Remediation: adopt readable formatting, use shared tokens where they improve con
 
 ## Recommended order
 
-Scheduling decision, 10 November 2026: the user will create the backend themselves. Remediation of all findings is deferred until they confirm it is ready. Follow the [post-backend plan](POST_BACKEND_PLAN.md) for the handoff and execution sequence; the technical priorities below remain the original audit recommendation.
+The November recommendation below sets out the original priorities. The user subsequently requested the frontend fixes for 07–14. The remaining integration and release work follows the [post-backend plan](POST_BACKEND_PLAN.md).
 
 1. Fix reproduced data loss, progress ordering, inaccessible controls/contrast, and the mobile menu defect.
 2. Establish supported/reproducible tooling and address development dependency advisories; enforce checks in CI.

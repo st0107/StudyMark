@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+
+test("keyboard navigation focuses the destination and names the reader tab", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page).toHaveTitle("Sign in — StudyMark");
+  await page.getByRole("link", { name: "Create an account" }).press("Enter");
+  await expect(page).toHaveTitle("Create an account — StudyMark");
+  await expect(page.getByRole("heading", { name: "Start your next chapter" })).toBeFocused();
+  await page.getByRole("button", { name: "Alex · Student" }).click();
+  const library = page.getByRole("heading", { name: "Shared library", exact: true });
+  await expect(library).toBeFocused();
+  await page.getByRole("link", { name: "My highlights", exact: true }).press("Enter");
+  await expect(page).toHaveTitle("My highlights — StudyMark");
+  await expect(page.getByRole("heading", { name: "My highlights", exact: true })).toBeFocused();
+  await page.goBack();
+  await expect(library).toBeFocused();
+  await page.getByRole("link", { name: "Java Collections", exact: true }).press("Enter");
+  await expect(page).toHaveTitle("Java Collections — StudyMark");
+  await expect(page.getByRole("heading", { name: "Java Collections", exact: true })).toBeFocused();
+  const next = page.getByRole("button", { name: "Next page", exact: true });
+  await next.press("Enter");
+  await expect(next).toBeFocused();
+  await page.getByRole("link", { name: "Back to library" }).press("Enter");
+  await expect(library).toBeFocused();
+});
+
+test("mobile drawer closes on logo and history navigation and restores focus on dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Alex · Student" }).click();
+  const open = page.getByRole("button", { name: "Open navigation" });
+  await open.click();
+  await expect(page.locator(".mobile-close")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await open.click();
+  await page.getByRole("link", { name: "My highlights", exact: true }).click();
+  await open.click();
+  await page.getByRole("link", { name: "StudyMark home" }).click();
+  await expect(page.getByRole("heading", { name: "Shared library", exact: true })).toBeFocused();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "My highlights", exact: true })).toBeFocused();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await page.goForward();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
+  await page.getByRole("link", { name: "StudyMark home" }).click();
+  await expect(open).toBeFocused();
+});

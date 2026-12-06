@@ -104,7 +104,11 @@ export function useTouchSelection({
 
     if (window.matchMedia?.("(pointer: coarse)").matches) selectTouchMode();
 
+    const isNoteClipEvent = (event: Event) =>
+      event.target instanceof Element && event.target.closest(".pdf-note-clips");
+
     const pointerDown = (event: PointerEvent) => {
+      if (isNoteClipEvent(event)) return;
       if (event.pointerType === "touch") selectTouchMode();
       else if (!(event.target as Element).closest(".pdf-selection-handle")) {
         page.classList.remove("custom-touch-selection");
@@ -115,7 +119,7 @@ export function useTouchSelection({
 
     const touchStart = (event: TouchEvent) => {
       cancelGesture();
-      if (event.touches.length !== 1) return;
+      if (event.touches.length !== 1 || isNoteClipEvent(event)) return;
       selectTouchMode();
       const touch = event.touches[0];
       const handle = (event.target as Element).closest<HTMLElement>(
@@ -231,7 +235,7 @@ export function useTouchSelection({
         event.preventDefault();
     };
     const click = (event: MouseEvent) => {
-      if (Date.now() < suppressClickUntil) {
+      if (!isNoteClipEvent(event) && Date.now() < suppressClickUntil) {
         event.preventDefault();
         event.stopPropagation();
       }

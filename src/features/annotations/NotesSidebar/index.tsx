@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Highlighter, LockKeyhole, Plus, X } from "lucide-react";
 import type { Annotation, HighlightColor } from "../../../shared/types";
 import type { NoteDraft } from "../noteDrafts";
@@ -9,6 +9,8 @@ export function NotesSidebar({
   annotations,
   page,
   activeId,
+  clipRequest,
+  onClearClipRequest,
   draft,
   edits,
   loading,
@@ -25,6 +27,8 @@ export function NotesSidebar({
   annotations: Annotation[];
   page: number;
   activeId?: string;
+  clipRequest?: { ids: string[] };
+  onClearClipRequest: () => void;
   draft?: NoteDraft;
   edits: Map<string, NoteDraft>;
   loading: boolean;
@@ -43,12 +47,50 @@ export function NotesSidebar({
   onDelete: (annotation: Annotation) => Promise<void>;
 }) {
   const [filter, setFilter] = useState<"all" | "notes" | "highlights">("all");
-  const filtered = annotations.filter(
-    (item) =>
-      edits.has(item.id) ||
-      filter === "all" ||
-      (filter === "notes" ? Boolean(item.noteText) : item.type === "HIGHLIGHT"),
-  );
+  const cardRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const lastRequest = useRef<typeof clipRequest>(undefined);
+  // Use the clip's reading order even if a save reorders the annotation query.
+  const clipped: Annotation[] = [];
+  if (clipRequest) {
+    const byId = new Map(annotations.map((item) => [item.id, item]));
+    for (const id of clipRequest.ids) {
+      const item = byId.get(id);
+      if (item?.noteText.trim()) clipped.push(item);
+    }
+  }
+  const target = clipped[0];
+  const isGroup = clipped.length > 1;
+  const currentFilter = target ? "all" : filter;
+  const filtered = isGroup
+    ? clipped
+    : annotations.filter(
+        (item) =>
+          edits.has(item.id) ||
+          currentFilter === "all" ||
+          (currentFilter === "notes" ? Boolean(item.noteText) : item.type === "HIGHLIGHT"),
+      );
+  const targetId = target?.id;
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const list = listRef.current;
+    if (hidden || !card || !list) return;
+    // A refreshed group may have a new first note while another editor has focus.
+    if (lastRequest.current === clipRequest && document.activeElement !== document.body) return;
+    lastRequest.current = clipRequest;
+    card.focus({ preventScroll: true });
+    const bounds = card.getBoundingClientRect();
+    const viewport = list.getBoundingClientRect();
+    if (bounds.top < viewport.top || bounds.bottom > viewport.bottom)
+      list.scrollTop += bounds.top - viewport.top - 4;
+  }, [clipRequest, hidden, targetId]);
+  useLayoutEffect(() => {
+    if (!clipRequest || targetId || hidden || loading || error) return;
+    // The last requested note was deleted or its saved text was cleared.
+    if (document.activeElement === document.body) closeRef.current?.focus({ preventScroll: true });
+    onClearClipRequest();
+  }, [clipRequest, targetId, hidden, loading, error, onClearClipRequest]);
   return (
     <aside
       id="reader-notes"
@@ -59,11 +101,13 @@ export function NotesSidebar({
       <div className="notes-sidebar-header">
         <div>
           <h2>
-            My notes <span>{annotations.length}</span>
+            {isGroup ? `Notes on page ${target.pageNumber}` : "My notes"}{" "}
+            <span>{isGroup ? clipped.length : annotations.length}</span>
           </h2>
-          <p>Your thoughts, all in one place.</p>
+          {!isGroup && <p>Your thoughts, all in one place.</p>}
         </div>
         <button
+          ref={closeRef}
           className="btn btn-icon"
           onClick={onClose}
           aria-label="Close notes sidebar"
@@ -78,16 +122,19 @@ export function NotesSidebar({
         {(["all", "highlights", "notes"] as const).map((item) => (
           <button
             key={item}
-            aria-pressed={filter === item}
-            className={filter === item ? "is-active" : ""}
-            onClick={() => setFilter(item)}
+            aria-pressed={!isGroup && currentFilter === item}
+            className={!isGroup && currentFilter === item ? "is-active" : ""}
+            onClick={() => {
+              setFilter(item);
+              onClearClipRequest();
+            }}
           >
             {item.charAt(0).toUpperCase() + item.slice(1)}
           </button>
         ))}
       </div>
-      <div className="notes-content">
-        {draft && (
+      <div ref={listRef} className="notes-content">
+        {draft && !isGroup && (
           <section className="new-note">
             <h3>
               {draft.selection ? "Note on selection" : `Note on page ${page}`}
@@ -129,7 +176,8 @@ export function NotesSidebar({
             key={annotation.id}
             annotation={annotation}
             draft={edits.get(annotation.id)}
-            active={activeId === annotation.id}
+            active={(targetId ?? activeId) === annotation.id}
+            cardRef={targetId === annotation.id ? cardRef : undefined}
             onNavigate={() => onNavigate(annotation)}
             onUpdate={(note, color, rowVersion) =>
               onUpdate({ ...annotation, rowVersion }, note, color)

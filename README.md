@@ -56,7 +56,7 @@ Use the sign-in screen's account buttons, or sign in with:
 | Jamie, administrator | `admin@studymark.app` | `StudyMark123!` |
 
 1. Open Java Collections. Scroll down or swipe up to continue through its pages; the page counter and saved reading position follow your scroll. The arrows and page-number field still jump directly to a page. Select a passage with the mouse, or touch and hold a word on a phone. Drag to extend the selection, then adjust it with the blue handles. Choose a highlight color or attach a private note. The toolbar also offers Search Google and Meaning; both open a new tab, and Meaning looks up a word definition or a simple explanation of the selected passage on Google.
-2. Edit the highlight in the sidebar, change its color, and add a note. Navigate from its page link, zoom, and refresh.
+2. Edit the highlight in the sidebar, change its color, and add a note. A paperclip in the page margin marks the saved note. Hover over it or focus it with the keyboard for a preview. Click or tap it to read the note in the sidebar. Whole-page notes appear at the top right, and a number on a clip shows how many notes it opens. Navigate from a note’s page link, zoom, and refresh.
 3. Visit My highlights to search, filter, edit, and export your notes as Markdown.
 4. Upload a PDF in My PDFs, then rename or delete it through its actions menu.
 5. Sign in as Sam to see a separate personal library and annotations.

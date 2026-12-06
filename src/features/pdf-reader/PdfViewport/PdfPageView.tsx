@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { FileWarning, LoaderCircle } from "lucide-react";
 import type { Annotation } from "../../../shared/types";
 import { AnnotationLayer } from "../AnnotationLayer";
+import { NoteClips } from "../NoteClips";
 import { pdfjs } from "../pdfEngine";
 import type { PdfSelection } from "../pdfAnchorAdapter";
 import { useTouchSelection } from "./useTouchSelection";
@@ -18,6 +19,7 @@ interface Props {
   isCurrent?: boolean;
   selection?: PdfSelection | null;
   onSelection: (selection: PdfSelection | null) => void;
+  onOpenNotes: (notes: Annotation[], trigger: HTMLButtonElement) => void;
   onSize: (pageNumber: number, size: { width: number; height: number }) => void;
   onReady?: (pageNumber: number) => void;
 }
@@ -34,6 +36,7 @@ export function PdfPageView({
   isCurrent = false,
   selection,
   onSelection,
+  onOpenNotes,
   onSize,
   onReady,
 }: Props) {
@@ -139,6 +142,12 @@ export function PdfPageView({
     };
   }, [pdf, pageNumber, width, zoom, retry]);
 
+  const pageAnnotations = annotations.filter(
+    (item) =>
+      item.pageNumber === pageNumber &&
+      (item.type === "PAGE_NOTE" ||
+        item.anchor?.documentContentVersion === contentVersion),
+  );
   return (
     <div
       ref={pageRef}
@@ -150,15 +159,16 @@ export function PdfPageView({
       tabIndex={0}
     >
       <canvas ref={canvasRef} aria-hidden="true" />
-      <AnnotationLayer
-        annotations={annotations.filter(
-          (item) =>
-            item.pageNumber === pageNumber &&
-            item.anchor?.documentContentVersion === contentVersion,
-        )}
-        activeId={activeId}
-      />
+      <AnnotationLayer annotations={pageAnnotations} activeId={activeId} />
       <div className="textLayer" ref={textRef} />
+      {!error && (
+        <NoteClips
+          annotations={pageAnnotations.filter((item) => item.noteText?.trim())}
+          pageNumber={pageNumber}
+          pageHeight={dimensions.height}
+          onOpenNotes={onOpenNotes}
+        />
+      )}
       {loading && (
         <div className="pdf-loading" role="status">
           <LoaderCircle className="spin" size={20} /> Rendering page{" "}

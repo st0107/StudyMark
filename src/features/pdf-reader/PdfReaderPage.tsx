@@ -36,6 +36,8 @@ export default function PdfReaderPage() {
   const [navigationKey, setNavigationKey] = useState(0);
   const [notesOpen, setNotesOpen] = useState(() => window.innerWidth >= 1100);
   const notesToggle = useRef<HTMLButtonElement>(null);
+  const clipTrigger = useRef<HTMLButtonElement>(null);
+  const [clipRequest, setClipRequest] = useState<{ ids: string[] }>();
   const [selection, setSelection] = useState<PdfSelection | null>(null);
   const drafts = useNoteDrafts(user?.id).filter(
     (item) => item.documentId === documentId,
@@ -166,11 +168,25 @@ export default function PdfReaderPage() {
     }
   }, [documentReady, page, params, setParams]);
 
-  const navigate = (nextPage: number, annotationId?: string) => {
-    setNavigationKey((value) => value + 1);
+  const clearSelection = () => {
     setSelection(null);
     setSelectionError("");
     window.getSelection()?.removeAllRanges();
+  };
+  const clearClipRequest = useCallback(() => {
+    setClipRequest(undefined);
+    clipTrigger.current = null;
+  }, []);
+  const openClipNotes = (notes: Annotation[], trigger: HTMLButtonElement) => {
+    clearSelection();
+    clipTrigger.current = trigger;
+    setClipRequest({ ids: notes.map((note) => note.id) });
+    setNotesOpen(true);
+  };
+  const navigate = (nextPage: number, annotationId?: string) => {
+    clearClipRequest();
+    clearSelection();
+    setNavigationKey((value) => value + 1);
     setParams(
       {
         page: String(Math.min(maxPages, Math.max(1, nextPage))),
@@ -180,10 +196,10 @@ export default function PdfReaderPage() {
     );
   };
   const addPageNote = () => {
+    clearClipRequest();
     setNotesOpen(true);
     if (user) openNoteDraft({ userId: user.id, documentId, pageNumber: page });
-    setSelection(null);
-    window.getSelection()?.removeAllRanges();
+    clearSelection();
   };
   const saveDraft = async (noteText: string, color: HighlightColor) => {
     if (!draft) return;
@@ -263,7 +279,10 @@ export default function PdfReaderPage() {
           setSelection(null);
           window.getSelection()?.removeAllRanges();
         }}
-        onToggleNotes={() => setNotesOpen((open) => !open)}
+        onToggleNotes={() => {
+          clearClipRequest();
+          setNotesOpen((open) => !open);
+        }}
         notesToggle={notesToggle}
         notesOpen={notesOpen}
         onAddNote={addPageNote}
@@ -310,6 +329,7 @@ export default function PdfReaderPage() {
             annotations={annotations.data ?? []}
             activeId={activeId}
             onPageCount={updatePageCount}
+            onOpenNotes={openClipNotes}
             navigationKey={navigationKey}
             onVisiblePageChange={(nextPage) => {
               setParams({ page: String(nextPage) }, { replace: true });
@@ -325,6 +345,7 @@ export default function PdfReaderPage() {
               selection={selection}
               onHighlight={(color) => void saveHighlight(color)}
               onNote={() => {
+                clearClipRequest();
                 if (user) {
                   openNoteDraft({
                     userId: user.id,
@@ -334,8 +355,7 @@ export default function PdfReaderPage() {
                   });
                 }
                 setNotesOpen(true);
-                setSelection(null);
-                window.getSelection()?.removeAllRanges();
+                clearSelection();
               }}
               onClose={() => {
                 setSelection(null);
@@ -351,6 +371,8 @@ export default function PdfReaderPage() {
           annotations={annotations.data ?? []}
           page={draft?.pageNumber ?? page}
           activeId={activeId}
+          clipRequest={clipRequest}
+          onClearClipRequest={clearClipRequest}
           draft={draft}
           edits={edits}
           loading={annotations.isPending}
@@ -358,7 +380,11 @@ export default function PdfReaderPage() {
           onRetry={() => void annotations.refetch()}
           onClose={() => {
             setNotesOpen(false);
-            notesToggle.current?.focus();
+            const returnTo = clipTrigger.current?.isConnected
+              ? clipTrigger.current
+              : notesToggle.current;
+            clearClipRequest();
+            returnTo?.focus({ preventScroll: true });
           }}
           onAddNote={addPageNote}
           onSaveDraft={saveDraft}

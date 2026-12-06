@@ -159,11 +159,17 @@ test("a first offline reader visit loads PDF resources and persists highlights a
   ).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expectRendered(page, 2);
+  const clip = page.getByRole("button", { name: "Open note on page 2", exact: true });
+  await clip.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Saved while studying offline.");
+  await clip.click();
+  const savedNote = page.getByRole("article").filter({ hasText: "Saved while studying offline." });
+  await expect(savedNote).toBeFocused();
   await expect(
     page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight'),
   ).not.toHaveCount(0);
   await expect(
-    page.getByText("Saved while studying offline.", { exact: true }),
+    savedNote.getByText("Saved while studying offline.", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Back to library", exact: true })

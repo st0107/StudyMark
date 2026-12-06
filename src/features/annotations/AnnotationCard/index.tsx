@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import type { RefObject } from "react";
 import { ArrowUpRight, Pencil, StickyNote, Trash2 } from "lucide-react";
 import type { Annotation, HighlightColor } from "../../../shared/types";
 import { ApiError, errorMessage } from "../../../shared/api/errors";
@@ -9,6 +10,7 @@ export function AnnotationCard({
   annotation,
   draft,
   active,
+  cardRef,
   onNavigate,
   onUpdate,
   onDelete,
@@ -16,6 +18,7 @@ export function AnnotationCard({
   annotation: Annotation;
   draft?: NoteDraft;
   active?: boolean;
+  cardRef?: RefObject<HTMLElement | null>;
   onNavigate: () => void;
   onUpdate: (noteText: string, color: HighlightColor, rowVersion: number) => Promise<void>;
   onDelete: () => Promise<void>;
@@ -23,8 +26,13 @@ export function AnnotationCard({
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const noteId = useId();
   return (
     <article
+      ref={cardRef}
+      tabIndex={cardRef ? -1 : undefined}
+      aria-label={cardRef ? `Note on page ${annotation.pageNumber}` : undefined}
+      aria-describedby={cardRef && !draft && annotation.noteText ? noteId : undefined}
       className={`annotation-card ${active ? "is-active" : ""}`}
       style={
         {
@@ -74,7 +82,7 @@ export function AnnotationCard({
             </button>
           )}
           {annotation.noteText && (
-            <p className="annotation-note">{annotation.noteText}</p>
+            <p className="annotation-note" id={noteId}>{annotation.noteText}</p>
           )}
           <div className="annotation-card-footer">
             <time dateTime={annotation.updatedAt}>

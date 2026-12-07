@@ -218,6 +218,38 @@ test('last-read page survives cached library navigation and reload', async ({ pa
   await expect(page.getByRole('spinbutton', { name: 'Page number' })).toHaveValue('7');
 });
 
+test('bright highlight colors can be saved, recolored and filtered after reload', async ({ page }) => {
+  await login(page, 'Sam · Student');
+  await openPdf(page);
+  await selectParagraph(page);
+  const highlight = page.locator('.pdf-page-slot[data-current="true"] .pdf-highlight').first();
+  await page.getByRole('button', { name: 'Highlight orange', exact: true }).click();
+  await expect(highlight).toHaveCSS('background-color', 'rgb(255, 150, 59)');
+
+  const card = page.getByRole('article');
+  await card.getByRole('button', { name: 'Edit annotation' }).click();
+  await expect(card.getByRole('button', { name: 'Orange highlight' })).toHaveAttribute('aria-pressed', 'true');
+  await card.getByRole('button', { name: 'Turquoise highlight' }).click();
+  await card.getByRole('button', { name: 'Save note' }).click();
+  await expect(highlight).toHaveCSS('background-color', 'rgb(36, 207, 193)');
+  await page.reload();
+  await expect(highlight).toHaveCSS('background-color', 'rgb(36, 207, 193)');
+
+  await backToLibrary(page);
+  await page.getByRole('link', { name: 'My highlights', exact: true }).click();
+  const filter = page.getByRole('combobox', { name: 'Highlight color' });
+  await filter.selectOption({ label: 'Orange' });
+  await expect(page.getByRole('heading', { name: 'No matching insights' })).toBeVisible();
+  await filter.selectOption({ label: 'Turquoise' });
+  await card.getByRole('button', { name: 'Edit annotation' }).click();
+  await card.getByRole('button', { name: 'Lime highlight' }).click();
+  await card.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByRole('heading', { name: 'No matching insights' })).toBeVisible();
+  await filter.selectOption({ label: 'Lime' });
+  await card.getByRole('button', { name: 'Page 1', exact: true }).click();
+  await expect(highlight).toHaveCSS('background-color', 'rgb(184, 235, 59)');
+});
+
 test('page notes can be searched, exported, edited and deleted from My highlights', async ({ page }) => {
   await login(page);
   await openPdf(page, 'java-collections', 2);

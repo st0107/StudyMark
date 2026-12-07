@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Download, Highlighter, Search } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError, errorMessage } from "../../shared/api";
+import { highlightColors } from "../../shared/highlightColors";
 import type {
   Annotation,
   AnnotationWithDocument,
@@ -17,7 +18,6 @@ import {
   loadAnnotations,
   useNoteDrafts,
 } from "./noteDrafts";
-import { highlightColors } from "../pdf-reader/SelectionToolbar";
 import "../pdf-reader/reader.css";
 
 function groupByDocument(items: AnnotationWithDocument[]) {

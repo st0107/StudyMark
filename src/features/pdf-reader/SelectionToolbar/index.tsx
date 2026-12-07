@@ -6,17 +6,9 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { highlightColors } from "../../../shared/highlightColors";
 import type { HighlightColor } from "../../../shared/types";
 import type { PdfSelection } from "../pdfAnchorAdapter";
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const highlightColors: { value: HighlightColor; label: string }[] = [
-  { value: "#FFE066", label: "Yellow" },
-  { value: "#A7E8BD", label: "Green" },
-  { value: "#A8D8FF", label: "Blue" },
-  { value: "#D9C2FF", label: "Purple" },
-  { value: "#FFB5CA", label: "Pink" },
-];
 
 export function SelectionToolbar({
   selection,

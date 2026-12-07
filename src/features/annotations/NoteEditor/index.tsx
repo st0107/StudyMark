@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { Check, LoaderCircle } from "lucide-react";
 import type { HighlightColor } from "../../../shared/types";
-import { highlightColors } from "../../pdf-reader/SelectionToolbar";
+import { highlightColors } from "../../../shared/highlightColors";
 import { errorMessage } from "../../../shared/api/errors";
 import { closeNoteDraft, updateNoteDraft, type NoteDraft } from "../noteDrafts";
 
@@ -54,6 +54,7 @@ export function NoteEditor({
               className={`color-button ${color === item.value ? "is-active" : ""}`}
               style={{ background: item.value }}
               aria-label={`${item.label} highlight`}
+              title={`${item.label} highlight`}
               aria-pressed={color === item.value}
               disabled={pending}
               onClick={() => updateNoteDraft(draft, { color: item.value })}

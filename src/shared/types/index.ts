@@ -1,3 +1,5 @@
+import type { highlightColors } from "../highlightColors";
+
 export type UserRole = "USER" | "ADMIN";
 export interface User {
   id: string;
@@ -38,12 +40,7 @@ export interface PdfAnchor {
   rects: NormalizedRect[];
   quote?: { exact: string; prefix?: string; suffix?: string };
 }
-export type HighlightColor =
-  | "#FFE066"
-  | "#A7E8BD"
-  | "#A8D8FF"
-  | "#D9C2FF"
-  | "#FFB5CA";
+export type HighlightColor = (typeof highlightColors)[number]["value"];
 export interface Annotation {
   id: string;
   userId: string;

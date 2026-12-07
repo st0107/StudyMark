@@ -393,9 +393,10 @@ test("holding then dragging selects a passage, with actions fitting narrow and l
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(
-      toolbar.getByRole("button", { name: "Highlight yellow", exact: true }),
-    ).toBeInViewport({ ratio: 0.99 });
+    const swatches = toolbar.getByRole("group", { name: "Highlight color" }).getByRole("button");
+    for (const swatch of await swatches.all()) {
+      await expect(swatch).toBeInViewport({ ratio: 0.99 });
+    }
     for (const action of await toolbar.locator(".selection-action").all()) {
       await expect(action).toBeInViewport({ ratio: 0.99 });
     }

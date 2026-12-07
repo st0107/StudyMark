@@ -709,6 +709,7 @@
 }
 .note-colors {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-bottom: 15px;
 }
@@ -1067,7 +1068,7 @@
   display: none;
 }
 .selection-toolbar {
-  width: 350px;
+  width: 400px;
   padding: 10px 14px 12px;
   bottom: 20px;
   user-select: none;
@@ -1106,10 +1107,12 @@
 }
 .selection-colors {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0;
+  justify-content: flex-end;
 }
 .selection-color-button {
+  flex: none;
   width: 36px;
   height: 40px;
   padding: 6px;
@@ -1275,6 +1278,18 @@
     width: 26px;
     height: 26px;
   }
+  .note-colors {
+    gap: 0;
+  }
+  .note-colors .color-button {
+    width: 44px;
+    height: 44px;
+    border: 9px solid white;
+    box-shadow: inset 0 0 0 1px var(--control-border);
+  }
+  .note-colors .color-button:is(:hover, .is-active) {
+    outline-offset: -7px;
+  }
   .selection-action {
     min-height: 48px;
     font-size: 12px;
@@ -1295,6 +1310,11 @@
     display: none;
   }
 }
+@media (max-width: 460px) {
+  .selection-colors {
+    max-width: 176px;
+  }
+}
 @media (max-width: 350px) {
   .selection-label > svg {
     display: none;
@@ -1311,7 +1331,7 @@
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
   .selection-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
     gap: 3px 12px;
     padding-top: 6px;
     padding-bottom: max(6px, env(safe-area-inset-bottom));

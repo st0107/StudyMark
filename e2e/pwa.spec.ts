@@ -143,6 +143,13 @@ test("a first offline reader visit loads PDF resources and persists highlights a
   });
   await expectRendered(page, 2);
   await selectParagraph(page);
+  await expect(page.getByRole("button", { name: "Search Google", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Meaning", exact: true })).toBeDisabled();
+  await expect(page.getByRole("toolbar").getByRole("link")).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(page.getByRole("link", { name: "Search Google (opens in new tab)" })).toHaveAttribute("href", /google\.com\/search/);
+  await context.setOffline(true);
+  await expect(page.getByRole("button", { name: "Meaning", exact: true })).toBeDisabled();
   await page
     .getByRole("button", { name: "Highlight blue", exact: true })
     .click();

@@ -43,6 +43,21 @@ Requests use cookie credentials (`credentials: include`). JSON requests use `app
 
 Highlight creation and editing use the palette's hex values for the `color` field. Page notes store `null` for this field. The supported values are listed in the [shared highlight palette](../src/shared/highlightColors.ts).
 
-Errors should return `{code, message, requestId?}` with an appropriate HTTP status. The adapter maps these to `ApiError`. Important cases include 401 unauthenticated, 403 forbidden, 404 inaccessible/private documents, 409 version/email conflict, and 400 validation failure. Network failures are surfaced as `NETWORK_ERROR`; successful mutations are awaited before the UI reports a save.
+Errors should return `{code, message, requestId?}` with an appropriate HTTP status. The adapter maps these to `ApiError`. Important cases include 401 unauthenticated, 403 forbidden, 404 inaccessible/private documents, 409 version/email conflict, and 400 validation failure. For an online save the UI awaits the server response. When disconnected, it reports a local save after the IndexedDB transaction commits and shows the pending sync count.
+
+## Offline sync in HTTP mode
+
+After an online sign-in, the client remembers the public profile and keeps a separate IndexedDB workspace for each API base URL and account. An offline upload commits the bytes, metadata and pending operation together. Opening an existing PDF online makes its bytes available offline. The service worker serves only public assets.
+
+On reconnect or reopening the app online, the client checks `GET /auth/me`. It sends a pending PDF to the existing multipart upload endpoint and stores the returned document ID and content version. Dependent annotation requests use that ID. The client maps responses back to existing reader URLs and local note IDs. Work belonging to a signed-out account waits until that account signs in again.
+
+| Header | Backend behavior required for sync |
+| --- | --- |
+| `X-StudyMark-Account` | Compare the expected account with the authenticated cookie principal before accessing data. Reject a mismatch before any write. The cookie and normal authorization checks establish identity and access. |
+| `Idempotency-Key` | Each queued mutation has a stable UUID. Atomically record the outcome with the mutation, scoped to principal, method and resource. Concurrent requests and retries of the same payload must return the original result, including IDs and versions. Reusing a key for a different payload must fail. |
+
+Allow both headers in the deployed CORS configuration. Compare multipart payloads using their file content and form values, since multipart boundaries can change on retry. Check the idempotency record before applying an annotation version check to a repeated request. This allows a committed edit whose response was lost to receive its original acknowledgement. A genuine stale edit returns `409 VERSION_CONFLICT`. The client retains the local edit and lets the user choose between versions.
+
+The production-preview browser test exercises a new offline PDF with two dependent annotations against a simulated HTTP service. Live Spring Boot integration is pending. [Reconnect browser test](../e2e/offline-sync.spec.ts), [retry and account-isolation tests](../src/shared/api/offlineApi.test.ts)
 
 Uploads are limited to 25 MB and 1000 pages. The frontend checks extension, PDF signature, size and PDF.js parsing before upload. The backend must independently verify content, page count and supported encryption; client-provided metadata is not trusted authorization or validation evidence. OCR and text selection inside scanned pages are not supported.

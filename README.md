@@ -31,19 +31,23 @@ npm run test:e2e
 
 StudyMark can be installed from **Settings**, or from the Install button in the header when the browser offers installation. On iPhone/iPad, use Safari's Share menu and **Add to Home Screen**. The installed app opens in its own window with the StudyMark icon.
 
-PWA support is enabled in production builds, served over HTTPS (or localhost). Run `npm run build` followed by `npm run preview` to try it locally; the development server does not register a service worker. Open the app online first and wait for the offline-ready status in Settings.
+Offline reading works on the local `npm run dev` server and in production over HTTPS. Open your usual StudyMark address online and wait for **Ready for offline use** in Settings. You can then disconnect, open Java Collections from the library for the first time, and reload the reader. Keep the same browser and address to access the PDFs and notes stored there.
 
-In the default local demo, uploaded PDFs, bundled study materials, highlights, notes, and reading progress work offline after setup. Viewer code, PDF fonts, character maps, and codecs are cached with the app. Saved work remains in account-specific browser storage; installation does not add cross-device synchronization. Google search and meaning lookups still need a connection, and optional web fonts fall back to system fonts offline. Clearing site storage removes saved work and offline resources.
+In the default local demo, you can add PDFs, read bundled materials and save highlights, notes and reading progress offline. Demo work stays in this browser. **Search Google** and **Meaning** are disabled while offline and become available again when the connection returns.
 
 New versions show an **Update and reload** action. Save any open note before applying an update; **Later** leaves the current view open, and Settings keeps the update available. Update notices wait until you leave the PDF reader. Activating an update in another tab does not automatically reload a tab containing unfinished work.
 
-The service worker caches public application assets only. Private HTTP API responses are not cached, and HTTP backend mode still requires a connection for sessions, documents, and editing. Offline server synchronization is outside this change.
+In HTTP mode, sign in online first. You can then open previously read PDFs, add a new PDF, and save notes or highlights while offline. The app saves the PDF bytes and pending changes in account-specific IndexedDB storage. Reloading or closing the app preserves them. Clearing site storage removes offline copies and unsynced work.
+
+When you reconnect with StudyMark open, or next open it online, the app checks the server session and uploads each new PDF before sending its annotations. The pending count appears in the workspace and reader. Temporary connection failures retry automatically. If another device edited the same note, you can choose which version to keep. Spring Boot must implement the authenticated requests and retry contract described in the [offline sync API handoff](docs/API.md#offline-sync-in-http-mode).
+
+The service worker caches public app assets, PDF.js resources and bundled sample PDFs. The HTTP adapter stores account-specific offline data separately in IndexedDB.
 
 ```sh
 npm run test:pwa
 ```
 
-This builds the app and tests installation metadata, offline reading/editing, uploads, account isolation, and cache boundaries against a production preview on port 4174. The ordinary browser suite continues to use the development server. App icons are committed in `public/icons`; regenerate them with `npm run icons` using the same browser setup as the browser tests. The implementation uses [Vite PWA's prompt strategy](https://vite-pwa-org.netlify.app/guide/prompt-for-update.html) and a [web app manifest](https://web.dev/learn/pwa/web-app-manifest).
+The production-preview tests use port 4174 for the local demo and port 4175 for the HTTP build with a simulated API. They exercise offline reloads, account isolation, lookup availability, and PDF and annotation sync on reconnect. The development-server tests also open the reader from the library offline and reload a saved note. Regenerate the icons in `public/icons` with `npm run icons`.
 
 ## Try the demo
 
@@ -113,7 +117,7 @@ Test output and production-build output are the authority for the current result
 - The current scope follows the functional project plan. Figma matching is no longer an implementation requirement; the app uses its existing responsive component styling.
 - This is browser-local demo storage, not production security. Developer tools can inspect/change demo accounts and data. Use demo information and passwords. Data does not sync across devices; clearing site data removes it. All tabs in one browser share the active account.
 - Bundled sample PDFs are public fixtures. Private document bytes must be protected by the future backend. Local account checks do not replace server authorization.
-- OCR, cross-page selections, user-controlled PDF rotation, embedded-PDF export, collaborative notes, and offline server synchronization are outside this implementation. Scanned pages can be read and receive page notes but need an existing text layer for highlights.
+- OCR, cross-page selections, user-controlled PDF rotation, embedded-PDF export and collaborative notes are outside this implementation. Scanned pages can be read and receive page notes but need an existing text layer for highlights.
 - In-app navigation updates the browser tab title and focuses the destination heading. In the PDF reader, changing pages keeps focus on the active control. PDF text selection depends on the browser's text-layer and caret-navigation support. Comprehensive screen-reader testing remains outstanding.
 - Unsaved notes stay in this tab for the account and document you were editing. You can change a filter, close the sidebar, or visit another StudyMark page and return to the draft. On reload or close, the app requests a browser warning for unsaved changes. Confirming the reload or close discards those drafts. Save the note to keep it across sessions.
 - The reader saves the latest page in order within a tab, including when you turn back to an earlier page or leave the reader while a save is pending. Ordering writes from independent tabs or devices requires backend coordination.

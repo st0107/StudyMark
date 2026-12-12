@@ -18,13 +18,13 @@ const alex: User = {
   id: "user-alex",
   displayName: "Alex",
   email: "alex@studymark.app",
-  role: "USER",
+  role: "STUDENT",
 };
 const sam: User = {
   id: "user-sam",
   displayName: "Sam",
   email: "sam@studymark.app",
-  role: "USER",
+  role: "STUDENT",
 };
 const credentials = { email: alex.email, password: "StudyMark123!" };
 

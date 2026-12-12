@@ -5,13 +5,13 @@ export const DEMO_ACCOUNTS = [
   {
     email: "alex@studymark.app",
     displayName: "Alex Morgan",
-    role: "USER",
+    role: "STUDENT",
     id: "user-alex",
   },
   {
     email: "sam@studymark.app",
     displayName: "Sam Taylor",
-    role: "USER",
+    role: "STUDENT",
     id: "user-sam",
   },
   {

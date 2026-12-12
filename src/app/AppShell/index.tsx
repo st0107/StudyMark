@@ -15,6 +15,7 @@ import {
 import { Logo } from "../../shared/ui/Logo";
 import { useAuth } from "../../features/auth/AuthProvider";
 import { isMockApi } from "../../shared/api";
+import { OfflineSyncStatus } from "../../features/pwa/OfflineSyncStatus";
 import {
   PwaConnectionStatus,
   PwaInstallButton,
@@ -216,6 +217,7 @@ export function AppShell() {
           </div>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
+          {!isMockApi && <OfflineSyncStatus />}
           <Outlet />
         </main>
       </div>

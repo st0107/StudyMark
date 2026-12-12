@@ -16,6 +16,7 @@ The integration handoff should cover:
 - Session cookies, expiry/logout behavior, CORS and CSRF conventions.
 - Ownership/publication rules, protected PDF delivery and upload constraints.
 - Pagination, error responses, annotation version conflicts, progress ordering and retry/idempotency behavior.
+- Replay an offline PDF upload and its dependent notes with the same account. Verify the server returns the original IDs after a lost response and rejects a changed cookie principal before a write. [Offline sync contract](API.md#offline-sync-in-http-mode)
 - Database migrations, file storage configuration and a safe test environment.
 
 Resolve missing contract details during integration rather than assuming the current HTTP adapter already supports them.

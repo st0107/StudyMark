@@ -22,10 +22,10 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const [installMessage, setInstallMessage] = useState("");
   const [installError, setInstallError] = useState("");
   const [online, setOnline] = useState(() => navigator.onLine);
-  const [activeWorker, setActiveWorker] = useState(false);
+  const [offlineReady, setOfflineReady] = useState(() =>
+    Boolean(navigator.serviceWorker?.controller),
+  );
   const [registrationError, setRegistrationError] = useState(() => {
-    if (!import.meta.env.PROD)
-      return "Offline setup is not enabled in this preview.";
     if (!window.isSecureContext || !("serviceWorker" in navigator))
       return "Offline use is unavailable in this browser or connection. Use HTTPS and a browser that supports offline apps.";
     return "";
@@ -38,13 +38,11 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const registration = useRef<ServiceWorkerRegistration | undefined>(undefined);
   const reloadApproved = useRef(false);
   const {
-    offlineReady: [offlineReady],
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, next) {
       registration.current = next;
-      setActiveWorker(Boolean(next?.active));
       setRegistrationError("");
     },
     onRegisterError() {
@@ -87,6 +85,11 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     const displayMode = window.matchMedia?.("(display-mode: standalone)");
     const updateDisplayMode = () => setInstalled(runningAsApp());
     const updateConnection = () => setOnline(navigator.onLine);
+    const serviceWorker = navigator.serviceWorker;
+    const updateControl = () =>
+      setOfflineReady(Boolean(serviceWorker?.controller));
+    serviceWorker?.addEventListener("controllerchange", updateControl);
+    updateControl();
     const checkForUpdate = () => {
       if (navigator.onLine && document.visibilityState === "visible") {
         void registration.current?.update().catch(() => {
@@ -108,6 +111,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("offline", updateConnection);
       window.removeEventListener("online", checkForUpdate);
       document.removeEventListener("visibilitychange", checkForUpdate);
+      serviceWorker?.removeEventListener("controllerchange", updateControl);
       displayMode?.removeEventListener("change", updateDisplayMode);
     };
   }, []);
@@ -166,8 +170,8 @@ export function PwaProvider({ children }: { children: ReactNode }) {
         installMessage,
         installError,
         online,
-        offlineReady: offlineReady || activeWorker,
-        registrationError,
+        offlineReady,
+        registrationError: offlineReady ? "" : registrationError,
         updateAvailable: needRefresh || activatedUpdate,
         updateDismissed,
         updating,

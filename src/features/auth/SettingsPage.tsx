@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { Check, LockKeyhole, UserRound } from "lucide-react";
 import { useAuth } from "./AuthProvider";
 import { PwaSettings } from "../pwa/PwaControls";
+import { isMockApi } from "../../shared/api";
 
 export default function SettingsPage() {
   const { user, updateProfile } = useAuth();
@@ -79,18 +80,27 @@ export default function SettingsPage() {
       <section className="settings-card">
         <h2>
           <LockKeyhole size={19} />
-          About this demo
+          {isMockApi ? "About this demo" : "Your study files"}
         </h2>
-        <p>
-          Each demo account has a separate personal library, annotations, and
-          reading progress. Data is stored locally in this browser and will be
-          lost if you clear site storage.
-        </p>
-        <p>
-          This frontend simulates access rules. Production authentication,
-          private file storage, and server-side authorization require the
-          planned Spring Boot backend.
-        </p>
+        {isMockApi ? (
+          <>
+            <p>
+              Each demo account has a separate personal library, annotations,
+              and reading progress. Data is stored locally in this browser and
+              will be lost if you clear site storage.
+            </p>
+            <p>
+              This frontend simulates access rules. Production authentication,
+              private file storage, and server-side authorization require the
+              planned Spring Boot backend.
+            </p>
+          </>
+        ) : (
+          <p>
+            PDFs opened on this device are available offline. Clearing site
+            storage removes those copies and any changes still waiting to sync.
+          </p>
+        )}
         <p>
           Supported uploads: selectable PDFs up to 25 MB and 1000 pages. Scans
           can be read; they need an existing text layer for highlighting.

@@ -1,8 +1,9 @@
-import { httpApi } from "./http";
+import { createOfflineClient } from "./offlineApi";
 import { mockApi } from "./mock";
 
 export const isMockApi = import.meta.env.VITE_API_MODE !== "http";
-export const api = isMockApi ? mockApi : httpApi;
+export const offlineClient = isMockApi ? undefined : createOfflineClient();
+export const api = offlineClient?.api ?? mockApi;
 export { ApiError, errorMessage } from "./errors";
 export { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./seed";
 export { failNextMockMutation } from "./mock";

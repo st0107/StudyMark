@@ -9,6 +9,7 @@ import {
 import { highlightColors } from "../../../shared/highlightColors";
 import type { HighlightColor } from "../../../shared/types";
 import type { PdfSelection } from "../pdfAnchorAdapter";
+import { usePwa } from "../../pwa/pwaContext";
 
 export function SelectionToolbar({
   selection,
@@ -25,6 +26,7 @@ export function SelectionToolbar({
   pending: boolean;
   error: string;
 }) {
+  const { online } = usePwa();
   const text = selection.text.trim();
   const searchUrl = `https://www.google.com/search?${new URLSearchParams({ q: text })}`;
   const meaningQuery = /\s/u.test(text)
@@ -101,29 +103,54 @@ export function SelectionToolbar({
           <MessageSquarePlus size={17} />
           <span>Add note</span>
         </button>
-        <a
-          className="selection-action"
-          href={searchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Search Google (opens in new tab)"
-        >
-          <Search size={17} />
-          <span>Search Google</span>
-        </a>
-        <a
-          className="selection-action"
-          href={meaningUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Look up meaning on Google (opens in new tab)"
-        >
-          <BookOpen size={17} />
-          <span>Meaning</span>
-        </a>
+        {[
+          {
+            label: "Search Google",
+            name: "Search Google",
+            url: searchUrl,
+            Icon: Search,
+          },
+          {
+            label: "Meaning",
+            name: "Look up meaning on Google",
+            url: meaningUrl,
+            Icon: BookOpen,
+          },
+        ].map(({ label, name, url, Icon }) => {
+          const content = (
+            <>
+              <Icon size={17} />
+              <span>{label}</span>
+            </>
+          );
+          return online ? (
+            <a
+              key={label}
+              className="selection-action"
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${name} (opens in new tab)`}
+            >
+              {content}
+            </a>
+          ) : (
+            <button
+              key={label}
+              type="button"
+              className="selection-action"
+              disabled
+            >
+              {content}
+            </button>
+          );
+        })}
       </div>
       <p className="selection-lookup-hint">
-        <ExternalLink size={11} /> Lookups open in Google in a new tab.
+        <ExternalLink size={11} />{" "}
+        {online
+          ? "Lookups open in Google in a new tab."
+          : "Connect to use Google search and meaning lookups."}
       </p>
       {pending && <span role="status">Saving highlight…</span>}
       {error && (

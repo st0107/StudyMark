@@ -1,6 +1,6 @@
 import type { highlightColors } from "../highlightColors";
 
-export type UserRole = "USER" | "ADMIN";
+export type UserRole = "STUDENT" | "ADMIN";
 export interface User {
   id: string;
   email: string;

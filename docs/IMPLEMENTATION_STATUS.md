@@ -21,9 +21,9 @@ This checklist maps the original product plan to the current **frontend-only** s
 | FR-13 Study progress       | Order progress saves within a tab for each account and document. Resume the latest page after navigation, including a backward page turn. | Delayed writes, quick exits, backward jumps, account changes and failed-save retries in reader regressions. |
 | FR-14 Library organization | Assign subjects, filter/search the library, sort results, and paginate the local catalog.                                                                       | Component tests for combined filters, clearing results, and catalog retries; browser subject entry during upload. |
 | FR-15 Export notes         | Search/filter annotations grouped by document and download the displayed results as Markdown.                                                                   | Browser export content verification.                                                                              |
-| PWA extension | Install with app icons; open cached app routes and read/edit local PDFs offline; offer updates without automatic reloads. HTTP API responses remain uncached. | Install lifecycle and offline query tests; production-preview PWA browser checks. |
+| Offline study and sync | Install and update the app, disable external lookups offline, add PDFs and save annotations locally. HTTP mode uploads pending PDFs and their annotations on reconnect or reopening, scoped to the signed-in account. | Development-server offline reader and recovery tests, production-preview tests in both API modes, and retry, account-switch and conflict tests. |
 
-The privacy and authentication behavior above is simulated in browser storage. It does not provide server security or synchronization between devices. Bundled sample PDFs are public fixtures.
+The default demo simulates account and ownership rules in browser storage. Its work stays on the device. The HTTP adapter uses cookie sessions and keeps pending changes by account. Bundled sample PDFs are public fixtures.
 
 ## Structure and integration
 
@@ -40,7 +40,9 @@ The user will create the backend. The reader and accessibility work for audit fi
 
 The next product phase is Spring Boot and PostgreSQL integration, outside this frontend implementation. Implement the contract in [API.md](API.md), including sessions, CSRF handling, server ownership checks, validated uploads, protected PDF streaming, database migrations, durable file storage, and server pagination. Then exercise the HTTP adapter with real API integration tests and deployed performance measurements.
 
-OCR, cross-page selections, embedded PDF export, collaborative notes, offline server synchronization and transfer of anchors to replacement PDFs are outside the browser demo's scope. An unsaved draft lives in tab memory until it is saved, discarded or the tab is reloaded or closed. Manual screen-reader testing across supported browsers remains outstanding.
+The HTTP sync client needs the backend’s account check and idempotent mutation handling for deployment. [Offline API contract](API.md#offline-sync-in-http-mode)
+
+OCR, cross-page selections, embedded PDF export, collaborative notes and transfer of anchors to replacement PDFs are outside the browser demo's scope. An unsaved draft lives in tab memory until it is saved, discarded or the tab is reloaded or closed. Manual screen-reader testing across supported browsers remains outstanding.
 
 ## Run and verify
 
@@ -58,6 +60,6 @@ npm run test:e2e
 npm run test:pwa
 ```
 
-Browser tests use Microsoft Edge on Windows and Chromium elsewhere; see [README.md](../README.md) for browser installation and demo accounts. Automated results describe the local frontend and mock transport, not a live backend.
+Browser tests use Microsoft Edge on Windows and Chromium elsewhere. The production-preview suites exercise the local demo and the HTTP adapter with a simulated service. [Browser setup and demo accounts](../README.md)
 
-On 5 December 2026, TypeScript, ESLint, and the production build passed. All 76 unit/component tests, 22 browser tests, and 6 production-preview PWA tests passed. Browser coverage includes restoring an edited note after dismissing a reload prompt, retrying an app update, keyboard focus after navigation, and the mobile reader controls.
+On 11 December 2026, TypeScript, ESLint and production builds in both API modes passed. All 83 unit and component tests, 27 development-server browser tests and 7 production-preview tests passed. The offline browser scenarios cover the first reader visit from the library, recovery after an early disconnect, disabled lookups, adding a PDF, saving annotations across reloads, and sending them in order on reconnect. [Development reader tests](../e2e/dev-offline.spec.ts), [demo offline tests](../e2e/pwa.spec.ts), [HTTP sync test](../e2e/offline-sync.spec.ts)

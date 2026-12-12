@@ -114,3 +114,19 @@
     flex-shrink: 0;
   }
 }
+.offline-sync-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: #eef4e9;
+  color: #365339;
+  font-size: 13px;
+}
+.offline-sync-status button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+}

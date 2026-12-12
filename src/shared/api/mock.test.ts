@@ -72,7 +72,7 @@ describe("mock authentication and private account isolation", () => {
     expect(user).toMatchObject({
       displayName: "New Student",
       email: "new@example.com",
-      role: "USER",
+      role: "STUDENT",
     });
     expect(user).not.toHaveProperty("passwordDigest");
     await api.logout();

@@ -273,7 +273,7 @@ export const mockApi: StudyMarkApi = {
       id,
       displayName: name,
       email: email.trim().toLowerCase(),
-      role: "USER",
+      role: "STUDENT",
       passwordDigest: await passwordDigest(password, id),
     };
     const user = await writeState((data) => {

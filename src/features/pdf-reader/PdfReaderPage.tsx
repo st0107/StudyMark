@@ -22,11 +22,21 @@ import {
 import { PdfToolbar } from "./PdfToolbar";
 import { PdfViewport } from "./PdfViewport";
 import { SelectionToolbar } from "./SelectionToolbar";
+import { OfflineSyncStatus } from "../pwa/OfflineSyncStatus";
 import type { PdfSelection } from "./pdfAnchorAdapter";
 import { pendingReadingPage, saveReadingPage } from "./readingProgress";
 import "./reader.css";
 
 export default function PdfReaderPage() {
+  return (
+    <section className="reader-page">
+      {!isMockApi && <OfflineSyncStatus />}
+      <PdfReaderContents />
+    </section>
+  );
+}
+
+function PdfReaderContents() {
   const { documentId = "" } = useParams();
   const { user } = useAuth();
   const client = useQueryClient();
@@ -266,7 +276,7 @@ export default function PdfReaderPage() {
       </div>
     );
   return (
-    <section className="reader-page">
+    <>
       <PdfToolbar
         title={details.data.title}
         scope={details.data.scope}
@@ -399,6 +409,6 @@ export default function PdfReaderPage() {
           }}
         />
       </div>
-    </section>
+    </>
   );
 }

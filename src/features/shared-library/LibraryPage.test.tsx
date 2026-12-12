@@ -9,7 +9,7 @@ import { LibraryPage } from "./LibraryPage";
 const listDocuments = vi.hoisted(() => vi.fn());
 vi.mock("../../shared/api", () => ({ api: { listDocuments } }));
 vi.mock("../auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "student-a", role: "USER" } }),
+  useAuth: () => ({ user: { id: "student-a", role: "STUDENT" } }),
 }));
 
 const base: StudyDocument = {

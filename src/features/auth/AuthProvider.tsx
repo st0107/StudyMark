@@ -8,7 +8,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, isMockApi } from "../../shared/api";
+import { api, isMockApi, offlineClient } from "../../shared/api";
 import type { LoginInput, RegisterInput, User } from "../../shared/types";
 import { useDraftUnloadGuard } from "../annotations/noteDrafts";
 
@@ -55,21 +55,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     restore();
+    const refreshIdentity = () => {
+      client.clear();
+      restore();
+    };
+    const sessionKey = isMockApi ? undefined : offlineClient?.sessionKey;
     const onStorage = (event: StorageEvent) => {
       if (
-        isMockApi &&
-        (event.key === null ||
+        event.key === null || event.key === sessionKey ||
+        (isMockApi && (
           event.key === "studymark.session" ||
-          event.key === "studymark.session.revision")
+          event.key === "studymark.session.revision"))
       ) {
-        client.clear();
-        restore();
+        refreshIdentity();
       }
     };
     window.addEventListener("storage", onStorage);
+    if (sessionKey) window.addEventListener(sessionKey, refreshIdentity);
     return () => {
       sessionRequest.current += 1;
       window.removeEventListener("storage", onStorage);
+      if (sessionKey) window.removeEventListener(sessionKey, refreshIdentity);
     };
   }, [restore, client]);
   const value: AuthContextValue = {

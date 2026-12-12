@@ -14,7 +14,6 @@ import { PwaSettings, PwaUpdateNotice } from "./PwaControls";
 const sw = vi.hoisted(() => ({
   options: null as RegisterSWOptions | null,
   refresh: false,
-  ready: false,
   update: vi.fn(),
 }));
 vi.mock("virtual:pwa-register/react", () => ({
@@ -22,7 +21,6 @@ vi.mock("virtual:pwa-register/react", () => ({
     sw.options = options;
     return {
       needRefresh: [sw.refresh, vi.fn()],
-      offlineReady: [sw.ready, vi.fn()],
       updateServiceWorker: sw.update,
     };
   },
@@ -34,16 +32,16 @@ const originalNavigator = navigator;
 const reload = vi.fn();
 let online = true;
 let standalone = false;
+let serviceWorker: EventTarget & { controller: object | null };
 
 beforeEach(() => {
-  vi.stubEnv("PROD", true);
   sw.options = null;
   sw.refresh = false;
-  sw.ready = false;
   sw.update.mockReset().mockResolvedValue(undefined);
   reload.mockReset();
   online = true;
   standalone = false;
+  serviceWorker = Object.assign(new EventTarget(), { controller: null });
   // Location.reload is non-configurable in jsdom. A window facade lets the
   // tests observe real user-triggered reload decisions without navigating.
   vi.stubGlobal(
@@ -75,7 +73,7 @@ beforeEach(() => {
       get(target, key) {
         if (key === "onLine") return online;
         if (key === "standalone") return standalone;
-        if (key === "serviceWorker") return {};
+        if (key === "serviceWorker") return serviceWorker;
         return Reflect.get(target, key, target);
       },
       has(target, key) {
@@ -180,13 +178,18 @@ describe("PWA installation and updates", () => {
     expect(prompt).toHaveBeenCalledOnce();
   });
 
-  it("restores offline readiness from an active worker and reports connection changes", () => {
+  it("reports offline readiness once the worker controls this tab and tracks connection changes", () => {
     render(app("/settings"));
     act(() => {
       sw.options?.onRegisteredSW?.("/sw.js", {
         active: { state: "activated" },
         update: vi.fn().mockResolvedValue(undefined),
       } as unknown as ServiceWorkerRegistration);
+    });
+    expect(screen.queryByText("Ready for offline use.")).toBeNull();
+    act(() => {
+      serviceWorker.controller = {};
+      serviceWorker.dispatchEvent(new Event("controllerchange"));
     });
     expect(screen.getByText("Ready for offline use.")).toBeVisible();
     online = false;

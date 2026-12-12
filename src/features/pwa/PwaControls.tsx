@@ -119,13 +119,13 @@ export function PwaSettings() {
           </p>
         ) : (
           <p>
-            The app can open offline. Signing in, loading your library and PDFs,
-            and saving changes require a connection.
+            After signing in online, you can open previously read PDFs, add
+            PDFs and save notes or highlights offline. This app syncs saved
+            changes to your account when you reconnect or reopen it online.
           </p>
         )}
         <p>
-          Google searches and meaning lookups require an internet connection.
-          Clearing site storage removes saved local work and offline files.
+          Search Google and Meaning are disabled while you’re offline.
         </p>
         {!pwa.online && (
           <p className="pwa-status" role="status">
